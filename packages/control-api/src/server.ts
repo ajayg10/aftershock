@@ -1,5 +1,6 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import type { Server } from "node:http";
+import { join } from "node:path";
 import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
 import {
@@ -16,6 +17,7 @@ import {
   SafetyViolationError
 } from "@aftershock/chaos-engine";
 import { SonarQubeClient, TirionWorker, hasOmegaModelConfig } from "@aftershock/integrations";
+import { TelemetryCollector } from "@aftershock/observability";
 
 export interface ControlApiOptions {
   readonly config?: AppConfig;
@@ -34,6 +36,7 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
   const tirion = new TirionWorker(config);
   const sonar = new SonarQubeClient(config);
   const chaosEngine = options.chaosEngine ?? new ChaosEngine(config);
+  const telemetry = new TelemetryCollector(config);
 
   const app = express();
   app.use(cors());
@@ -154,6 +157,42 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
   app.post("/api/emergency-stop/clear", (_req: Request, res: Response) => {
     const cleared = chaosEngine.clearEmergencyStop();
     res.status(200).json({ cleared, killSwitchEngaged: false });
+  });
+
+  app.get("/api/telemetry", async (_req: Request, res: Response) => {
+    const sample = await telemetry.sampleServices();
+    res.status(200).json(sample);
+  });
+
+  app.get("/api/baseline", (_req: Request, res: Response) => {
+    const path = join(config.RUNS_DIR, "baseline", "baseline-report.json");
+    if (!existsSync(path)) {
+      res.status(404).json({ error: "Baseline report not yet generated" });
+      return;
+    }
+    res.status(200).json(JSON.parse(readFileSync(path, "utf8")));
+  });
+
+  app.get("/api/observations", (_req: Request, res: Response) => {
+    const obsDir = join(config.RUNS_DIR, "observations");
+    if (!existsSync(obsDir)) {
+      res.status(200).json({ observations: [] });
+      return;
+    }
+    const observations = readdirSync(obsDir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => JSON.parse(readFileSync(join(obsDir, f), "utf8")));
+    res.status(200).json({ observations });
+  });
+
+  app.get("/api/observations/:id", (req: Request, res: Response) => {
+    const id = String(req.params.id ?? "");
+    const path = join(config.RUNS_DIR, "observations", `${id}.json`);
+    if (!existsSync(path)) {
+      res.status(404).json({ error: "Observation not found" });
+      return;
+    }
+    res.status(200).json({ observation: JSON.parse(readFileSync(path, "utf8")) });
   });
 
   return { app, config, logger, chaosEngine };

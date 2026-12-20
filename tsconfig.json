@@ -5,6 +5,7 @@
     { "path": "./packages/integrations" },
     { "path": "./packages/demo-app" },
     { "path": "./packages/chaos-engine" },
+    { "path": "./packages/observability" },
     { "path": "./packages/control-api" }
   ]
 }

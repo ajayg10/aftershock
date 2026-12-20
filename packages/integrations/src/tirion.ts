@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import {
   CommandSubagentRunner,
@@ -62,21 +64,35 @@ export class TirionWorker {
 
   constructor(private readonly config: AppConfig) {}
 
+  resolveBinary(): string {
+    if (this.config.TIRION_BIN !== "tirion") {
+      return this.config.TIRION_BIN;
+    }
+    if (process.platform === "win32" && process.env.LOCALAPPDATA) {
+      const candidate = join(process.env.LOCALAPPDATA, "Programs", "tirion", "tirion.exe");
+      if (existsSync(candidate)) {
+        return candidate;
+      }
+    }
+    return this.config.TIRION_BIN;
+  }
+
   async probe(): Promise<TirionProbeResult> {
+    const binary = this.resolveBinary();
     try {
-      const { stdout } = await execFileAsync(this.config.TIRION_BIN, ["--version"], {
+      const { stdout } = await execFileAsync(binary, ["--version"], {
         timeout: 10_000,
         windowsHide: true
       });
       return {
         available: true,
-        binary: this.config.TIRION_BIN,
+        binary,
         version: stdout.trim()
       };
     } catch (error) {
       return {
         available: false,
-        binary: this.config.TIRION_BIN,
+        binary,
         error: error instanceof Error ? error.message : String(error)
       };
     }
@@ -106,7 +122,7 @@ export class TirionWorker {
     const profile = createShellSubagentProfile({
       id: `tirion-${options.taskId}`,
       name: "Sonar Tirion Coding Agent",
-      command: this.config.TIRION_BIN,
+      command: this.resolveBinary(),
       args,
       cwd: options.workspaceDir,
       env: collectAllowedTirionEnv(process.env),

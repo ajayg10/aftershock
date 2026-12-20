@@ -19,6 +19,7 @@
   "dependencies": {
     "@aftershock/chaos-engine": "*",
     "@aftershock/integrations": "*",
+    "@aftershock/observability": "*",
     "@aftershock/shared": "*",
     "cors": "^2.8.5",
     "express": "^5.1.0"
