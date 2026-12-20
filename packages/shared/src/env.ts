@@ -1,5 +1,6 @@
 import { config as loadDotenv } from "dotenv";
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 
 const EnvSchema = z.object({
@@ -63,9 +64,32 @@ function assertLocalTargetUrl(urlString: string, name: string): void {
   }
 }
 
+export function findRepoRoot(startDir = process.cwd()): string {
+  let current = resolve(startDir);
+  while (true) {
+    const pkgPath = join(current, "package.json");
+    if (existsSync(pkgPath)) {
+      try {
+        const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { workspaces?: unknown };
+        if (Array.isArray(pkg.workspaces)) {
+          return current;
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      return resolve(startDir);
+    }
+    current = parent;
+  }
+}
+
 export function loadConfig(options?: { envPath?: string; env?: NodeJS.ProcessEnv }): AppConfig {
+  const repoRoot = findRepoRoot();
   if (!options?.env) {
-    loadDotenv({ path: options?.envPath ?? resolve(process.cwd(), ".env"), quiet: true });
+    loadDotenv({ path: options?.envPath ?? resolve(repoRoot, ".env"), quiet: true });
   }
   const source = options?.env ?? process.env;
   const parsed = EnvSchema.parse(source);
@@ -75,7 +99,14 @@ export function loadConfig(options?: { envPath?: string; env?: NodeJS.ProcessEnv
   assertLocalTargetUrl(parsed.DEMO_ORDER_SERVICE_URL, "DEMO_ORDER_SERVICE_URL");
   assertLocalTargetUrl(parsed.DEMO_CHAOS_PROXY_URL, "DEMO_CHAOS_PROXY_URL");
 
-  return parsed;
+  const resolvedRunsDir = isAbsolute(parsed.RUNS_DIR)
+    ? parsed.RUNS_DIR
+    : resolve(repoRoot, parsed.RUNS_DIR);
+
+  return {
+    ...parsed,
+    RUNS_DIR: resolvedRunsDir
+  };
 }
 
 export function redactSecret(value: string | undefined): string {

@@ -1,0 +1,186 @@
+name: aftershock-demo
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aftershock-postgres
+    labels:
+      nightshift.isolated: "true"
+      nightshift.service: "postgres"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aftershock}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aftershock}
+      POSTGRES_DB: ${POSTGRES_DB:-aftershock_lab}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aftershock -d aftershock_lab"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    cpus: "0.50"
+    networks:
+      - aftershock_isolated
+
+  chaos-proxy:
+    build:
+      context: ../..
+      dockerfile: packages/demo-app/Dockerfile
+    container_name: aftershock-chaos-proxy
+    command: ["node", "packages/demo-app/dist/chaos-proxy.js"]
+    labels:
+      nightshift.isolated: "true"
+      nightshift.service: "chaos-proxy"
+    environment:
+      LOG_LEVEL: info
+      CHAOS_CONTROL_TOKEN: ${CHAOS_CONTROL_TOKEN:-local-dev-chaos-token}
+      CONTROL_PORT: "4000"
+      USER_PROXY_PORT: "4012"
+      ORDER_PROXY_PORT: "4013"
+      PG_PROXY_PORT: "5433"
+      USER_TARGET_HOST: user-service
+      USER_TARGET_PORT: "4002"
+      ORDER_TARGET_HOST: order-service
+      ORDER_TARGET_PORT: "4003"
+      PG_TARGET_HOST: postgres
+      PG_TARGET_PORT: "5432"
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    cpus: "0.50"
+    networks:
+      - aftershock_isolated
+
+  user-service:
+    build:
+      context: ../..
+      dockerfile: packages/demo-app/Dockerfile
+    container_name: aftershock-user-service
+    command: ["node", "packages/demo-app/dist/user-service.js"]
+    labels:
+      nightshift.isolated: "true"
+      nightshift.service: "user-service"
+    environment:
+      PORT: "4002"
+      LOG_LEVEL: info
+      DATABASE_URL: postgresql://aftershock:aftershock@chaos-proxy:5433/aftershock_lab
+    ports:
+      - "127.0.0.1:4002:4002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      chaos-proxy:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    cpus: "0.50"
+    networks:
+      - aftershock_isolated
+
+  order-service:
+    build:
+      context: ../..
+      dockerfile: packages/demo-app/Dockerfile
+    container_name: aftershock-order-service
+    command: ["node", "packages/demo-app/dist/order-service.js"]
+    labels:
+      nightshift.isolated: "true"
+      nightshift.service: "order-service"
+    environment:
+      PORT: "4003"
+      LOG_LEVEL: info
+      DATABASE_URL: postgresql://aftershock:aftershock@chaos-proxy:5433/aftershock_lab
+      USER_SERVICE_URL: http://chaos-proxy:4012
+    ports:
+      - "127.0.0.1:4003:4003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      chaos-proxy:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4003/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    cpus: "0.50"
+    networks:
+      - aftershock_isolated
+
+  api-gateway:
+    build:
+      context: ../..
+      dockerfile: packages/demo-app/Dockerfile
+    container_name: aftershock-api-gateway
+    command: ["node", "packages/demo-app/dist/api-gateway.js"]
+    labels:
+      nightshift.isolated: "true"
+      nightshift.service: "api-gateway"
+    environment:
+      PORT: "4001"
+      LOG_LEVEL: info
+      USER_SERVICE_URL: http://chaos-proxy:4012
+      ORDER_SERVICE_URL: http://chaos-proxy:4013
+    ports:
+      - "127.0.0.1:4001:4001"
+    depends_on:
+      user-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    cpus: "0.50"
+    networks:
+      - aftershock_isolated
+
+networks:
+  aftershock_isolated:
+    name: aftershock_isolated
+    driver: bridge

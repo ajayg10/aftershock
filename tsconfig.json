@@ -3,6 +3,7 @@
   "references": [
     { "path": "./packages/shared" },
     { "path": "./packages/integrations" },
+    { "path": "./packages/demo-app" },
     { "path": "./packages/control-api" }
   ]
 }

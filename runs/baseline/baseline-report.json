@@ -1,0 +1,164 @@
+{
+  "generatedAt": "2026-12-20T16:45:25.161Z",
+  "environment": "isolated-docker",
+  "services": [
+    {
+      "service": "api-gateway",
+      "url": "http://127.0.0.1:4001",
+      "healthy": true,
+      "ready": true,
+      "metrics": {
+        "service": "api-gateway",
+        "healthy": true,
+        "ready": true,
+        "requestCount": 31,
+        "errorCount": 0,
+        "errorRate": 0,
+        "dependencyErrors": 0,
+        "statusCodes": {
+          "200": 21,
+          "201": 10
+        },
+        "latencyMs": {
+          "avg": 76.14,
+          "p50": 83.25,
+          "p95": 191.46,
+          "p99": 191.64
+        },
+        "memoryRssMb": 81.18,
+        "uptimeSeconds": 96,
+        "capturedAt": "2026-12-20T16:45:25.051Z"
+      }
+    },
+    {
+      "service": "user-service",
+      "url": "http://127.0.0.1:4002",
+      "healthy": true,
+      "ready": true,
+      "metrics": {
+        "service": "user-service",
+        "healthy": true,
+        "ready": true,
+        "requestCount": 31,
+        "errorCount": 0,
+        "errorRate": 0,
+        "dependencyErrors": 0,
+        "statusCodes": {
+          "200": 31
+        },
+        "latencyMs": {
+          "avg": 5.83,
+          "p50": 3.69,
+          "p95": 19.93,
+          "p99": 27.61
+        },
+        "memoryRssMb": 72.78,
+        "uptimeSeconds": 103,
+        "capturedAt": "2026-12-20T16:45:24.940Z"
+      }
+    },
+    {
+      "service": "order-service",
+      "url": "http://127.0.0.1:4003",
+      "healthy": true,
+      "ready": true,
+      "metrics": {
+        "service": "order-service",
+        "healthy": true,
+        "ready": true,
+        "requestCount": 21,
+        "errorCount": 0,
+        "errorRate": 0,
+        "dependencyErrors": 0,
+        "statusCodes": {
+          "200": 11,
+          "201": 10
+        },
+        "latencyMs": {
+          "avg": 30.42,
+          "p50": 12.28,
+          "p95": 101.11,
+          "p99": 181.72
+        },
+        "memoryRssMb": 82.05,
+        "uptimeSeconds": 99,
+        "capturedAt": "2026-12-20T16:45:24.946Z"
+      }
+    }
+  ],
+  "workload": {
+    "gatewayUrl": "http://127.0.0.1:4001",
+    "startedAt": "2026-12-20T16:45:24.099Z",
+    "endedAt": "2026-12-20T16:45:24.974Z",
+    "durationMs": 873.43,
+    "totalRequests": 30,
+    "successCount": 30,
+    "failureCount": 0,
+    "errorRate": 0,
+    "statusCodes": {
+      "200": 20,
+      "201": 10
+    },
+    "latencyMs": {
+      "avg": 83.71,
+      "p50": 82.18,
+      "p95": 183.97,
+      "p99": 186.79,
+      "max": 186.79
+    },
+    "createdOrderIds": [
+      "ord-e5d9212f",
+      "ord-f46de189",
+      "ord-9e574ba8",
+      "ord-987a0e11",
+      "ord-19bce894",
+      "ord-ad15e643",
+      "ord-8252cf0d",
+      "ord-3d4795b9",
+      "ord-f9c446eb",
+      "ord-344649a0"
+    ],
+    "correlationIds": [
+      "059535e2-2f2d-4330-9d5d-3aa48f3fe66f",
+      "c6a247a5-379c-4bf1-aaba-7ac4a64bf274",
+      "137eec14-992f-4108-ba4c-8ee962d2dcd7",
+      "89addd4b-7f3d-4a33-9651-033f335285a4",
+      "eaea3a75-81c3-4321-98e4-8f5489edebb9",
+      "14450c52-13cd-41a3-a06e-7f288f051ec6",
+      "3e5a2c42-058c-4261-a66a-05b9e1f11e93",
+      "96fcf840-5106-476b-b2d1-ef5c2bd8167f",
+      "0533b642-4b0b-430a-98a9-314ec4f9ad6a",
+      "1e3d7288-cd8c-49e6-b41a-1d4dc573bf36",
+      "e0873c0e-6cd0-4611-821d-1ccf8b6a6787",
+      "a1d7bd77-59a3-4fcd-8cfa-c08c10b276d3",
+      "57f96299-164c-4178-ba3d-6dd2048bbdb2",
+      "d57e144e-1e65-4c43-9453-a0735a5e77d2",
+      "0f72e107-7542-4799-8bbf-33746c3b722d",
+      "ef9e708f-3cd3-4df8-bdc4-b4c4b654807d",
+      "16c79d34-b7f4-4293-8c09-796b9899c0ad",
+      "5ccc8b93-56b6-477a-8413-be4fe60eaab8",
+      "205527fe-436c-40a4-8a98-cd695a7e94a5",
+      "b733e1d5-5313-4475-b6db-2f0b05aec6fb",
+      "4db51fcb-5329-4f0d-a8e1-ded24d98a474",
+      "be73ccad-2018-4fc8-abbe-61a5a4789aab",
+      "b69fda37-0df4-495d-86ec-d9f4b25b59dd",
+      "2f21738d-4cae-4a76-84e9-6272c0a08aaa",
+      "c551a995-6f94-4a00-b755-f988bc33c469",
+      "2deebc6f-18a4-4738-bf87-1b3304f3b44e",
+      "452215ec-022f-4e60-8276-519c02f403d5",
+      "a518c8ce-540f-43fb-bf93-54616f589ca6",
+      "7c7753c8-4c13-4367-822f-11b13634b114",
+      "5a8ffb44-4abc-4016-8773-2c33a90bf703"
+    ],
+    "sampleFailures": []
+  },
+  "dataIntegrity": {
+    "ok": true,
+    "userCount": 6,
+    "orderCount": 27,
+    "orphanedOrders": 0,
+    "invalidAmounts": 0
+  },
+  "allHealthy": true,
+  "passed": true
+}

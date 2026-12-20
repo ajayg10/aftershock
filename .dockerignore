@@ -1,0 +1,8 @@
+node_modules
+dist
+runs
+coverage
+.git
+.env
+.scannerwork
+.sonar
