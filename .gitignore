@@ -18,7 +18,8 @@ coverage/
 .DS_Store
 Thumbs.db
 
-# Runtime ephemeral locks & SQLite WAL/SHM temp files (keep committed run logs intact)
+# Runtime ephemeral locks & SQLite binary DBs (keep JSONL/JSON/MD run logs intact)
 runs/KILL_SWITCH.lock
+*.sqlite
 *.sqlite-shm
 *.sqlite-wal

@@ -33,6 +33,7 @@ jobs:
       - name: Build & Typecheck
         run: |
           npm run build
+          npm run dashboard:build
           npm run typecheck
 
       - name: Run Automated Tests with Coverage

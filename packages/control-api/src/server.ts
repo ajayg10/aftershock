@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import type { Server } from "node:http";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
 import {
   createCorrelationContext,
   createLogger,
+  findRepoRoot,
   headersFromCorrelation,
   loadConfig,
   type AppConfig,
@@ -361,6 +362,18 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
     void orch.resumeFromCheckpoint();
     res.status(202).json({ resuming: true, missionId });
   });
+
+  const dashboardDist = resolve(findRepoRoot(), "apps/dashboard/dist");
+  if (existsSync(join(dashboardDist, "index.html"))) {
+    app.use(express.static(dashboardDist));
+    app.get("/{*splat}", (req: Request, res: Response, next) => {
+      if (req.path.startsWith("/api") || req.path === "/health" || req.path === "/ready") {
+        next();
+        return;
+      }
+      res.sendFile(join(dashboardDist, "index.html"));
+    });
+  }
 
   return { app, config, logger, chaosEngine };
 }

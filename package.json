@@ -25,7 +25,10 @@
     "demo:down": "docker compose -f packages/demo-app/docker-compose.yml down",
     "demo:baseline": "npm --workspace=@aftershock/demo-app run baseline",
     "dashboard:build": "npm --workspace=@aftershock/dashboard run build",
-    "dashboard:dev": "npm --workspace=@aftershock/dashboard run dev"
+    "dashboard:dev": "npm --workspace=@aftershock/dashboard run dev",
+    "start": "npm --workspace=@aftershock/control-api start",
+    "nightshift": "npm --workspace=@aftershock/orchestrator run nightshift --",
+    "drill:pull-the-plug": "node scripts/pull-the-plug-drill.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",

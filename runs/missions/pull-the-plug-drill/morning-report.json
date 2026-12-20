@@ -1,0 +1,29 @@
+{
+  "missionId": "pull-the-plug-drill",
+  "generatedAt": "2026-12-20T19:21:22.853Z",
+  "executiveSummary": "Pull-the-plug drill executed real network-jitter chaos against isolated Docker Compose, survived SIGKILL mid-workflow, reconciled environment on reboot, resumed from superstep checkpoint without repeating prior experiments, and compiled verified telemetry.",
+  "experimentsExecuted": 2,
+  "experiments": [
+    {
+      "id": "exp-03885789",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-042461e7",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    }
+  ],
+  "unresolvedRisks": [
+    "order-service lacks retry/backoff on transient user-service 503 responses",
+    "Configure Tirion provider auth & SONAR_TOKEN in .env to enable automated patch & Quality Gate verification"
+  ],
+  "artifactsDir": "D:\\Projects\\aftershock\\runs\\missions\\pull-the-plug-drill"
+}
