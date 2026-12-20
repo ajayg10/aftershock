@@ -4,7 +4,11 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "references": [{ "path": "../shared" }, { "path": "../integrations" }],
+  "references": [
+    { "path": "../shared" },
+    { "path": "../integrations" },
+    { "path": "../chaos-engine" }
+  ],
   "include": ["src/**/*.ts"],
   "exclude": ["src/**/*.test.ts"]
 }

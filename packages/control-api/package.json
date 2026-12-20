@@ -17,6 +17,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "@aftershock/chaos-engine": "*",
     "@aftershock/integrations": "*",
     "@aftershock/shared": "*",
     "cors": "^2.8.5",

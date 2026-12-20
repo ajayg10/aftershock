@@ -57,6 +57,11 @@ export function createOrderService(options?: {
     };
   });
 
+  pool.on("error", (err) => {
+    metrics.recordDependencyError();
+    logger.warn({ err }, "Postgres idle pool client error");
+  });
+
   app.get("/orders", async (req: Request, res: Response) => {
     const r = req as RequestWithContext;
     const userId = typeof req.query.userId === "string" ? req.query.userId : undefined;

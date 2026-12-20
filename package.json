@@ -21,7 +21,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -b --dry",
     "sonar": "npx @sonar/scan",
-    "demo:up": "docker compose -f packages/demo-app/docker-compose.yml up -d --build --wait",
+    "demo:up": "npm run build && docker compose -f packages/demo-app/docker-compose.yml up -d --build --wait",
     "demo:down": "docker compose -f packages/demo-app/docker-compose.yml down",
     "demo:baseline": "npm --workspace=@aftershock/demo-app run baseline"
   },

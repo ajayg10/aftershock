@@ -30,6 +30,11 @@ export function createUserService(options?: { databaseUrl?: string; port?: numbe
     }
   });
 
+  pool.on("error", (err) => {
+    metrics.recordDependencyError();
+    logger.warn({ err }, "Postgres idle pool client error");
+  });
+
   app.get("/users", async (req: Request, res: Response) => {
     const r = req as RequestWithContext;
     try {
