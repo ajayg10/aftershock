@@ -8,7 +8,8 @@
     { "path": "../shared" },
     { "path": "../integrations" },
     { "path": "../chaos-engine" },
-    { "path": "../observability" }
+    { "path": "../observability" },
+    { "path": "../orchestrator" }
   ],
   "include": ["src/**/*.ts"],
   "exclude": ["src/**/*.test.ts"]

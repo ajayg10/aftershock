@@ -6,6 +6,7 @@
     { "path": "./packages/demo-app" },
     { "path": "./packages/chaos-engine" },
     { "path": "./packages/observability" },
+    { "path": "./packages/orchestrator" },
     { "path": "./packages/control-api" }
   ]
 }

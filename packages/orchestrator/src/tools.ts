@@ -1,0 +1,622 @@
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { tool, type JsonObject, type JsonValue } from "@future-agi/omega-core";
+import {
+  findRepoRoot,
+  type AppConfig,
+  type FailureType,
+  type TargetService
+} from "@aftershock/shared";
+import { generateBaselineReport, probeService, type BaselineReport } from "@aftershock/demo-app";
+import type { ChaosEngine, ExperimentRecord } from "@aftershock/chaos-engine";
+import type { SonarQubeClient, TirionWorker } from "@aftershock/integrations";
+import {
+  type TelemetryCollector,
+  compareBaselineVsChaos,
+  type BaselineVsChaosComparison,
+  type ObservationPacket
+} from "@aftershock/observability";
+
+const execFileAsync = promisify(execFile);
+
+export interface MissionToolContext {
+  readonly missionId: string;
+  readonly missionDir: string;
+  readonly config: AppConfig;
+  readonly chaosEngine: ChaosEngine;
+  readonly telemetry: TelemetryCollector;
+  readonly tirion: TirionWorker;
+  readonly sonar: SonarQubeClient;
+  readonly missionStartedAtMs: number;
+  readonly missionDurationMs: number;
+  readonly appendLog: (event: string, data?: Record<string, unknown>) => void;
+}
+
+export interface VerificationGateResult {
+  readonly taskId: string;
+  readonly testsPassed: boolean;
+  readonly testsSummary: string;
+  readonly sonarStatus: "OK" | "ERROR" | "WARN" | "NONE" | "SKIPPED_UNCONFIGURED";
+  readonly sonarNewBugs: number;
+  readonly sonarNewVulnerabilities: number;
+  readonly beforeErrorRate: number;
+  readonly afterErrorRate: number;
+  readonly beforeP95LatencyMs: number;
+  readonly afterP95LatencyMs: number;
+  readonly beforeFailedRequests: number;
+  readonly afterFailedRequests: number;
+  readonly recoveryTimeMs: number | null;
+  readonly verified: boolean;
+  readonly rejectionReasons: readonly string[];
+}
+
+function asJson(value: unknown): JsonValue {
+  return JSON.parse(JSON.stringify(value)) as JsonValue;
+}
+
+async function execNpmCommand(
+  args: string[],
+  cwd: string,
+  timeoutMs = 180_000
+): Promise<{ ok: boolean; output: string }> {
+  const npmBin = process.platform === "win32" ? "npm.cmd" : "npm";
+  try {
+    const { stdout, stderr } = await execFileAsync(npmBin, args, {
+      cwd,
+      timeout: timeoutMs,
+      maxBuffer: 4 * 1024 * 1024,
+      windowsHide: true,
+      shell: process.platform === "win32"
+    });
+    return { ok: true, output: `${stdout}\n${stderr}`.slice(-4000) };
+  } catch (error) {
+    const errObj = error as { stdout?: string; stderr?: string; message?: string };
+    return {
+      ok: false,
+      output: `${errObj.stdout ?? ""}\n${errObj.stderr ?? ""}\n${errObj.message ?? ""}`.slice(-4000)
+    };
+  }
+}
+
+export function createChaosLabTools(ctx: MissionToolContext) {
+  const repoRoot = findRepoRoot();
+  const tasksDir = join(ctx.missionDir, "tasks");
+  const incidentsDir = join(ctx.missionDir, "incidents");
+  const verificationsDir = join(ctx.missionDir, "verifications");
+  mkdirSync(tasksDir, { recursive: true });
+  mkdirSync(incidentsDir, { recursive: true });
+  mkdirSync(verificationsDir, { recursive: true });
+
+  const checkMissionBudget = tool({
+    name: "check_mission_budget",
+    description: "Inspect mission elapsed time, remaining budget, and safety kill-switch state.",
+    inputSchema: {},
+    execute: () => {
+      const elapsedMs = Date.now() - ctx.missionStartedAtMs;
+      const remainingMs = Math.max(0, ctx.missionDurationMs - elapsedMs);
+      return asJson({
+        missionId: ctx.missionId,
+        elapsedMs,
+        remainingMs,
+        killSwitchEngaged: ctx.chaosEngine.safetyGuard.isKillSwitchEngaged(),
+        chaosArmed: ctx.config.CHAOS_ARMED,
+        allowedEnvironment: ctx.config.CHAOS_ALLOWED_ENV
+      });
+    }
+  });
+
+  const reconcileEnvironmentSafety = tool({
+    name: "reconcile_environment_safety",
+    description:
+      "Reconcile any leftover fault rules or paused containers and verify demo services are ready.",
+    inputSchema: {},
+    execute: async () => {
+      const reconciled = await ctx.chaosEngine.reconcileOnBoot();
+      const [gw, usr, ord] = await Promise.all([
+        probeService("api-gateway", ctx.config.DEMO_GATEWAY_URL),
+        probeService("user-service", ctx.config.DEMO_USER_SERVICE_URL),
+        probeService("order-service", ctx.config.DEMO_ORDER_SERVICE_URL)
+      ]);
+      const allReady = gw.ready && usr.ready && ord.ready;
+      ctx.appendLog("environment_reconciled", {
+        allReady,
+        reconciledIds: reconciled.reconciledIds
+      });
+      return asJson({
+        allReady,
+        reconciledIds: reconciled.reconciledIds,
+        services: [gw, usr, ord]
+      });
+    }
+  });
+
+  const getServiceTopology = tool({
+    name: "get_service_topology",
+    description: "Get the isolated demo application service dependency graph and live health.",
+    inputSchema: {},
+    execute: async () => {
+      const sample = await ctx.telemetry.sampleServices();
+      return asJson({
+        topology: {
+          "api-gateway": ["user-service", "order-service"],
+          "order-service": ["user-service", "postgres"],
+          "user-service": ["postgres"],
+          "chaos-proxy": ["user-service", "order-service", "postgres"]
+        },
+        liveSample: sample
+      });
+    }
+  });
+
+  const getBaselineMetrics = tool({
+    name: "get_baseline_metrics",
+    description: "Load or measure healthy pre-chaos baseline workload and service metrics.",
+    inputSchema: {
+      refresh: { type: "boolean", description: "Whether to run a fresh baseline check." }
+    },
+    execute: async (input: JsonObject) => {
+      const baselineFile = join(ctx.config.RUNS_DIR, "baseline", "baseline-report.json");
+      if (!input.refresh && existsSync(baselineFile)) {
+        return asJson(JSON.parse(readFileSync(baselineFile, "utf8")) as BaselineReport);
+      }
+      const report = await generateBaselineReport({
+        outDir: join(ctx.config.RUNS_DIR, "baseline"),
+        iterations: 18
+      });
+      return asJson(report);
+    }
+  });
+
+  const listPastExperiments = tool({
+    name: "list_past_experiments",
+    description: "List previously executed chaos experiments so the planner avoids redundant runs.",
+    inputSchema: {},
+    execute: () => {
+      const history = ctx.chaosEngine.listHistory().map((rec) => ({
+        experimentId: rec.plan.experimentId,
+        targetService: rec.plan.targetService,
+        failureType: rec.plan.failureType,
+        intensity: rec.plan.intensity,
+        durationMs: rec.plan.durationMs,
+        state: rec.state,
+        startedAt: rec.startedAt
+      }));
+      return asJson({ count: history.length, experiments: history.slice(0, 25) });
+    }
+  });
+
+  const executeChaosExperiment = tool({
+    name: "execute_chaos_experiment",
+    description:
+      "Run a controlled chaos experiment against the isolated Docker environment, collect correlated telemetry while active, roll back, and measure recovery.",
+    inputSchema: {
+      targetService: {
+        type: "string",
+        enum: ["api-gateway", "user-service", "order-service", "postgres"]
+      },
+      failureType: {
+        type: "string",
+        enum: [
+          "db-unavailable",
+          "api-latency",
+          "network-jitter",
+          "service-restart",
+          "resource-pressure"
+        ]
+      },
+      intensity: { type: "number" },
+      durationMs: { type: "integer" },
+      hypothesis: { type: "string" }
+    },
+    execute: async (input: JsonObject) => {
+      const targetService = String(input.targetService) as TargetService;
+      const failureType = String(input.failureType) as FailureType;
+      const intensity = Number(input.intensity ?? 1);
+      const durationMs = Math.min(30_000, Math.max(1000, Number(input.durationMs ?? 8000)));
+      const hypothesis = String(input.hypothesis ?? "Measure service resilience under fault");
+
+      ctx.appendLog("experiment_starting", { targetService, failureType, intensity, durationMs });
+      const { record } = await ctx.chaosEngine.startExperiment({
+        targetService,
+        failureType,
+        intensity,
+        durationMs,
+        hypothesis
+      });
+
+      const expId = record.plan.experimentId;
+      let observation: ObservationPacket;
+      let finalRecord: ExperimentRecord;
+
+      try {
+        observation = await ctx.telemetry.observeExperiment({
+          experiment: record,
+          workloadIterations: 18,
+          recoveryWaitMs: 500
+        });
+      } finally {
+        finalRecord = record.dryRun
+          ? record
+          : await ctx.chaosEngine.stopExperiment(expId, "orchestrator_window_complete");
+      }
+
+      const recovery = await ctx.telemetry.waitForRecovery(15_000);
+      const finalObservation: ObservationPacket = {
+        ...observation,
+        experimentState: finalRecord.state,
+        autoRecovered: recovery.autoRecovered,
+        recoveryTimeMs: recovery.recoveryTimeMs
+      };
+      writeFileSync(finalObservation.evidencePath, JSON.stringify(finalObservation, null, 2));
+
+      ctx.appendLog("experiment_finished", {
+        experimentId: expId,
+        state: finalRecord.state,
+        errorRate: finalObservation.workload.errorRate,
+        recoveryTimeMs: finalObservation.recoveryTimeMs
+      });
+
+      return asJson({
+        experiment: finalRecord,
+        observation: finalObservation
+      });
+    }
+  });
+
+  const analyzeObservationEvidence = tool({
+    name: "analyze_observation_evidence",
+    description:
+      "Compare an experiment observation packet against baseline metrics and save an evidence-backed incident diagnosis.",
+    inputSchema: {
+      experimentId: { type: "string" }
+    },
+    execute: (input: JsonObject) => {
+      const expId = String(input.experimentId ?? "");
+      const exp = ctx.chaosEngine.getExperiment(expId);
+      const obsPath = join(ctx.config.RUNS_DIR, "observations", `${expId}.json`);
+      const baselinePath = join(ctx.config.RUNS_DIR, "baseline", "baseline-report.json");
+      if (!exp || !existsSync(obsPath) || !existsSync(baselinePath)) {
+        throw new Error(`Missing experiment, observation, or baseline evidence for '${expId}'`);
+      }
+
+      const observation = JSON.parse(readFileSync(obsPath, "utf8")) as ObservationPacket;
+      const baseline = JSON.parse(readFileSync(baselinePath, "utf8")) as BaselineReport;
+      const comparison: BaselineVsChaosComparison = compareBaselineVsChaos({
+        baseline,
+        experiment: exp,
+        observation
+      });
+
+      const actionRequired = comparison.failedRequests > 0 || comparison.p95LatencyDeltaMs > 500;
+      const severity =
+        comparison.chaosErrorRate >= 0.4
+          ? "critical"
+          : comparison.chaosErrorRate >= 0.1
+            ? "high"
+            : actionRequired
+              ? "medium"
+              : "low";
+
+      const incidentId = `inc-${expId}`;
+      const diagnosis = {
+        incidentId,
+        experimentId: expId,
+        severity,
+        confidence: comparison.failedRequests > 0 ? 0.92 : 0.78,
+        actionRequired,
+        comparison,
+        confirmedFindings: [
+          comparison.answers.whatFailed,
+          `Affected services: ${comparison.answers.affectedServices.join(", ") || "none"}`,
+          `Auto-recovered: ${comparison.answers.autoRecovered} (${comparison.answers.recoveryTimeMs ?? "N/A"}ms)`
+        ],
+        hypotheses: actionRequired
+          ? [
+              `Single-attempt upstream HTTP calls and missing retry/circuit-breaker handling in order-service/api-gateway amplify transient ${exp.plan.failureType} faults.`
+            ]
+          : ["Existing timeouts and pooling absorbed the fault within acceptable error budgets."],
+        targetFiles: [
+          "packages/demo-app/src/order-service.ts",
+          "packages/demo-app/src/api-gateway.ts",
+          "packages/demo-app/src/service-kit.ts"
+        ]
+      };
+
+      writeFileSync(join(incidentsDir, `${incidentId}.json`), JSON.stringify(diagnosis, null, 2));
+      ctx.appendLog("incident_diagnosed", { incidentId, severity, actionRequired });
+      return asJson(diagnosis);
+    }
+  });
+
+  const invokeTirionRecovery = tool({
+    name: "invoke_tirion_recovery",
+    description:
+      "Invoke the real Sonar Tirion coding agent CLI headlessly with incident evidence to implement a targeted resilience improvement and regression tests.",
+    inputSchema: {
+      incidentId: { type: "string" },
+      experimentId: { type: "string" },
+      recommendedFix: { type: "string" }
+    },
+    execute: async (input: JsonObject) => {
+      const incidentId = String(input.incidentId ?? "");
+      const experimentId = String(input.experimentId ?? "");
+      const recommendedFix = String(input.recommendedFix ?? "");
+      const taskId = `task-${incidentId}`;
+      const taskDir = join(tasksDir, taskId);
+      mkdirSync(taskDir, { recursive: true });
+
+      const incFile = join(incidentsDir, `${incidentId}.json`);
+      const evidenceText = existsSync(incFile) ? readFileSync(incFile, "utf8") : "{}";
+      writeFileSync(join(taskDir, "evidence.json"), evidenceText);
+
+      const prompt = [
+        `You are fixing a confirmed resilience issue uncovered by AFTERSHOCK Chaos Lab.`,
+        `Incident ID: ${incidentId}, Experiment ID: ${experimentId}`,
+        `Recommended improvement: ${recommendedFix}`,
+        `Evidence packet path: ${join(taskDir, "evidence.json")}`,
+        `Instructions:`,
+        `1. Inspect packages/demo-app/src/order-service.ts, api-gateway.ts, and service-kit.ts.`,
+        `2. Implement a clean, targeted resilience improvement (such as bounded retry with exponential backoff on transient 502/503/network errors, circuit breaker, or graceful fallback) without breaking baseline API contracts.`,
+        `3. Add or update unit tests in packages/demo-app/src/__tests__/ covering the recovery behavior.`,
+        `4. Run npm run build and npm test to verify your changes compile and pass locally.`
+      ].join("\n");
+
+      ctx.appendLog("tirion_invoked", { taskId, incidentId });
+      const result = await ctx.tirion.runTask({
+        taskId,
+        prompt,
+        workspaceDir: repoRoot,
+        mode: "build"
+      });
+
+      writeFileSync(join(taskDir, "tirion-result.json"), JSON.stringify(result, null, 2));
+      writeFileSync(join(taskDir, "fix.patch"), result.gitDiff);
+
+      ctx.appendLog("tirion_completed", {
+        taskId,
+        succeeded: result.succeeded,
+        exitCode: result.exitCode,
+        filesChanged: result.filesChanged
+      });
+
+      return asJson({
+        incidentId,
+        experimentId,
+        ...result,
+        status:
+          result.succeeded && result.filesChanged.length > 0
+            ? "ready_for_verification"
+            : "unresolved"
+      });
+    }
+  });
+
+  const runVerificationGate = tool({
+    name: "run_verification_gate",
+    description:
+      "Independently verify a recovery attempt by running tests, SonarQube Cloud analysis, rebuilding the demo container, and replaying the original chaos experiment.",
+    inputSchema: {
+      taskId: { type: "string" },
+      experimentId: { type: "string" },
+      rollbackOnFailure: { type: "boolean" }
+    },
+    execute: async (input: JsonObject) => {
+      const taskId = String(input.taskId ?? "");
+      const experimentId = String(input.experimentId ?? "");
+      const rollbackOnFailure = input.rollbackOnFailure !== false;
+      const rejectionReasons: string[] = [];
+
+      const origExp = ctx.chaosEngine.getExperiment(experimentId);
+      const origObsPath = join(ctx.config.RUNS_DIR, "observations", `${experimentId}.json`);
+      if (!origExp || !existsSync(origObsPath)) {
+        throw new Error(`Original experiment '${experimentId}' evidence not found`);
+      }
+      const origObs = JSON.parse(readFileSync(origObsPath, "utf8")) as ObservationPacket;
+
+      // 1. Build & Regression Tests
+      const buildRes = await execNpmCommand(["run", "build"], repoRoot);
+      const testRes = buildRes.ok
+        ? await execNpmCommand(["test"], repoRoot)
+        : { ok: false, output: buildRes.output };
+      if (!testRes.ok) {
+        rejectionReasons.push("Regression tests or TypeScript build failed");
+      }
+
+      // 2. SonarQube Cloud scan & Quality Gate check (never mocked)
+      let sonarStatus: VerificationGateResult["sonarStatus"] = "SKIPPED_UNCONFIGURED";
+      let sonarNewBugs = 0;
+      let sonarNewVulnerabilities = 0;
+
+      if (ctx.sonar.isConfigured()) {
+        try {
+          await ctx.sonar.runScan(repoRoot);
+          const qg = await ctx.sonar.getQualityGateReport();
+          sonarStatus = qg.status;
+          sonarNewBugs = qg.bugsCount;
+          sonarNewVulnerabilities = qg.vulnerabilitiesCount;
+          if (qg.status !== "OK") {
+            rejectionReasons.push(`SonarQube Quality Gate status is ${qg.status}`);
+          }
+        } catch (error) {
+          sonarStatus = "ERROR";
+          rejectionReasons.push(
+            `SonarQube analysis failed: ${error instanceof Error ? error.message : String(error)}`
+          );
+        }
+      } else {
+        rejectionReasons.push(
+          "SonarQube Cloud is not configured (SONAR_TOKEN / SONAR_ORGANIZATION missing)"
+        );
+      }
+
+      // 3. Rebuild isolated demo stack and replay the exact original chaos experiment
+      let afterErrorRate = origObs.workload.errorRate;
+      let afterP95LatencyMs = origObs.workload.latencyMs.p95;
+      let afterFailedRequests = origObs.workload.failureCount;
+      let recoveryTimeMs = origObs.recoveryTimeMs;
+
+      if (buildRes.ok) {
+        const upRes = await execNpmCommand(["run", "demo:up"], repoRoot, 180_000);
+        if (!upRes.ok) {
+          rejectionReasons.push("Failed to rebuild isolated demo containers after patch");
+        } else {
+          const replayId = `${experimentId}-verify`;
+          const { record } = await ctx.chaosEngine.startExperiment({
+            experimentId: replayId,
+            targetService: origExp.plan.targetService,
+            failureType: origExp.plan.failureType,
+            intensity: origExp.plan.intensity,
+            durationMs: origExp.plan.durationMs,
+            hypothesis: `Verification replay of ${experimentId}`
+          });
+          let replayObs: ObservationPacket;
+          try {
+            replayObs = await ctx.telemetry.observeExperiment({
+              experiment: record,
+              workloadIterations: 18,
+              recoveryWaitMs: 500
+            });
+          } finally {
+            if (!record.dryRun) {
+              await ctx.chaosEngine.stopExperiment(replayId, "verification_replay_complete");
+            }
+          }
+          const rec = await ctx.telemetry.waitForRecovery(15_000);
+          afterErrorRate = replayObs.workload.errorRate;
+          afterP95LatencyMs = replayObs.workload.latencyMs.p95;
+          afterFailedRequests = replayObs.workload.failureCount;
+          recoveryTimeMs = rec.recoveryTimeMs;
+
+          if (afterErrorRate > origObs.workload.errorRate) {
+            rejectionReasons.push(
+              `Replay error rate worsened (${origObs.workload.errorRate} -> ${afterErrorRate})`
+            );
+          }
+        }
+      }
+
+      const verified = testRes.ok && sonarStatus === "OK" && rejectionReasons.length === 0;
+      if (!verified && rollbackOnFailure) {
+        await execFileAsync("git", ["checkout", "--", "packages/demo-app"], {
+          cwd: repoRoot,
+          timeout: 10_000,
+          windowsHide: true
+        }).catch(() => undefined);
+      }
+
+      const result: VerificationGateResult = {
+        taskId,
+        testsPassed: testRes.ok,
+        testsSummary: testRes.output.slice(-600),
+        sonarStatus,
+        sonarNewBugs,
+        sonarNewVulnerabilities,
+        beforeErrorRate: origObs.workload.errorRate,
+        afterErrorRate,
+        beforeP95LatencyMs: origObs.workload.latencyMs.p95,
+        afterP95LatencyMs,
+        beforeFailedRequests: origObs.workload.failureCount,
+        afterFailedRequests,
+        recoveryTimeMs,
+        verified,
+        rejectionReasons
+      };
+
+      writeFileSync(join(verificationsDir, `${taskId}.json`), JSON.stringify(result, null, 2));
+      ctx.appendLog("verification_completed", { taskId, verified, rejectionReasons });
+      return asJson(result);
+    }
+  });
+
+  const writeMorningReport = tool({
+    name: "write_morning_report",
+    description:
+      "Compile and save MORNING_REPORT.md and morning-report.json from real persisted mission evidence.",
+    inputSchema: {
+      executiveSummary: { type: "string" },
+      unresolvedRisks: { type: "array", items: { type: "string" } }
+    },
+    execute: (input: JsonObject) => {
+      const executiveSummary = String(
+        input.executiveSummary ?? "Autonomous chaos mission completed."
+      );
+      const unresolvedRisks = Array.isArray(input.unresolvedRisks)
+        ? input.unresolvedRisks.map(String)
+        : [];
+
+      const experiments = ctx.chaosEngine.listHistory();
+      const reportJson = {
+        missionId: ctx.missionId,
+        generatedAt: new Date().toISOString(),
+        executiveSummary,
+        experimentsExecuted: experiments.length,
+        experiments: experiments.map((e) => ({
+          id: e.plan.experimentId,
+          targetService: e.plan.targetService,
+          failureType: e.plan.failureType,
+          state: e.state,
+          dryRun: e.dryRun,
+          rollbackVerified: e.rollbackVerified
+        })),
+        unresolvedRisks,
+        artifactsDir: ctx.missionDir
+      };
+
+      const mdLines = [
+        `# AFTERSHOCK — Morning Report (${ctx.missionId})`,
+        "",
+        `**Tagline:** Break it safely. Understand why. Make it resilient.`,
+        `- **Generated At:** ${reportJson.generatedAt}`,
+        `- **Experiments Executed:** ${reportJson.experimentsExecuted}`,
+        "",
+        "## Executive Summary",
+        "",
+        executiveSummary,
+        "",
+        "## Experiments",
+        "",
+        "| Experiment ID | Target | Fault Type | State | Rollback Verified |",
+        "|---|---|---|---|---|",
+        ...reportJson.experiments.map(
+          (e) =>
+            `| ${e.id} | ${e.targetService} | ${e.failureType} | ${e.state} | ${e.rollbackVerified} |`
+        ),
+        "",
+        "## Unresolved Risks",
+        "",
+        ...(unresolvedRisks.length > 0
+          ? unresolvedRisks.map((r) => `- ${r}`)
+          : ["- None reported"]),
+        ""
+      ];
+
+      const mdPath = join(ctx.missionDir, "MORNING_REPORT.md");
+      const jsonPath = join(ctx.missionDir, "morning-report.json");
+      writeFileSync(jsonPath, JSON.stringify(reportJson, null, 2));
+      writeFileSync(mdPath, mdLines.join("\n"));
+      ctx.appendLog("morning_report_written", { mdPath, jsonPath });
+
+      return asJson({
+        missionId: ctx.missionId,
+        markdownPath: mdPath,
+        jsonPath,
+        experimentsExecuted: reportJson.experimentsExecuted
+      });
+    }
+  });
+
+  return {
+    checkMissionBudget,
+    reconcileEnvironmentSafety,
+    getServiceTopology,
+    getBaselineMetrics,
+    listPastExperiments,
+    executeChaosExperiment,
+    analyzeObservationEvidence,
+    invokeTirionRecovery,
+    runVerificationGate,
+    writeMorningReport
+  };
+}

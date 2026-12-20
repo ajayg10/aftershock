@@ -18,6 +18,7 @@ import {
 } from "@aftershock/chaos-engine";
 import { SonarQubeClient, TirionWorker, hasOmegaModelConfig } from "@aftershock/integrations";
 import { TelemetryCollector } from "@aftershock/observability";
+import { MissionOrchestrator, NightShiftRunner } from "@aftershock/orchestrator";
 
 export interface ControlApiOptions {
   readonly config?: AppConfig;
@@ -193,6 +194,108 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
       return;
     }
     res.status(200).json({ observation: JSON.parse(readFileSync(path, "utf8")) });
+  });
+
+  app.get("/api/missions", (_req: Request, res: Response) => {
+    const missionsDir = join(config.RUNS_DIR, "missions");
+    if (!existsSync(missionsDir)) {
+      res.status(200).json({ missions: [] });
+      return;
+    }
+    const missions = readdirSync(missionsDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => {
+        const dir = join(missionsDir, d.name);
+        const cpPath = join(dir, "checkpoint.json");
+        const reportPath = join(dir, "morning-report.json");
+        const summaryPath = join(dir, "nightshift-summary.json");
+        return {
+          missionId: d.name,
+          hasCheckpoint: existsSync(cpPath),
+          hasMorningReport: existsSync(reportPath),
+          checkpoint: existsSync(cpPath) ? JSON.parse(readFileSync(cpPath, "utf8")) : null,
+          morningReport: existsSync(reportPath)
+            ? JSON.parse(readFileSync(reportPath, "utf8"))
+            : null,
+          nightshiftSummary: existsSync(summaryPath)
+            ? JSON.parse(readFileSync(summaryPath, "utf8"))
+            : null
+        };
+      });
+    res.status(200).json({ missions });
+  });
+
+  app.get("/api/missions/:id/details", (req: Request, res: Response) => {
+    const missionId = String(req.params.id ?? "");
+    const dir = join(config.RUNS_DIR, "missions", missionId);
+    if (!existsSync(dir)) {
+      res.status(404).json({ error: "Mission not found" });
+      return;
+    }
+    const readDirJson = (sub: string) => {
+      const subDir = join(dir, sub);
+      if (!existsSync(subDir)) return [];
+      return readdirSync(subDir)
+        .filter((f) => f.endsWith(".json"))
+        .map((f) => JSON.parse(readFileSync(join(subDir, f), "utf8")));
+    };
+    const logPath = join(dir, "mission.log.jsonl");
+    const logs = existsSync(logPath)
+      ? readFileSync(logPath, "utf8")
+          .split(/\r?\n/)
+          .filter((l) => l.trim().length > 0)
+          .map((l) => JSON.parse(l))
+      : [];
+    const mdPath = join(dir, "MORNING_REPORT.md");
+    res.status(200).json({
+      missionId,
+      incidents: readDirJson("incidents"),
+      verifications: readDirJson("verifications"),
+      tasks: existsSync(join(dir, "tasks"))
+        ? readdirSync(join(dir, "tasks"), { withFileTypes: true })
+            .filter((d) => d.isDirectory())
+            .map((d) => {
+              const tDir = join(dir, "tasks", d.name);
+              const resFile = join(tDir, "tirion-result.json");
+              return existsSync(resFile)
+                ? JSON.parse(readFileSync(resFile, "utf8"))
+                : { taskId: d.name };
+            })
+        : [],
+      logs: logs.slice(-200),
+      morningReportMarkdown: existsSync(mdPath) ? readFileSync(mdPath, "utf8") : null
+    });
+  });
+
+  app.post("/api/missions/start", async (req: Request, res: Response) => {
+    if (!hasOmegaModelConfig(config)) {
+      res.status(400).json({
+        error:
+          "OMEGA_MODEL_SPEC (or OMEGA_MODEL_BASE_URL + OMEGA_MODEL) must be configured in .env before starting an autonomous mission."
+      });
+      return;
+    }
+    const body = req.body as { missionId?: string; durationHours?: number; maxCycles?: number };
+    const missionId = body.missionId ?? `mission-${Date.now()}`;
+    const durationMs = Math.max(60_000, Number(body.durationHours ?? 6) * 60 * 60 * 1000);
+    const runner = new NightShiftRunner(config);
+    void runner.run({
+      missionId,
+      durationMs,
+      ...(body.maxCycles !== undefined ? { maxCycles: body.maxCycles } : {})
+    });
+    res.status(202).json({ started: true, missionId, durationMs });
+  });
+
+  app.post("/api/missions/:id/resume", async (req: Request, res: Response) => {
+    if (!hasOmegaModelConfig(config)) {
+      res.status(400).json({ error: "OMEGA_MODEL_SPEC must be configured in .env to resume." });
+      return;
+    }
+    const missionId = String(req.params.id ?? "");
+    const orch = new MissionOrchestrator(config, missionId);
+    void orch.resumeFromCheckpoint();
+    res.status(202).json({ resuming: true, missionId });
   });
 
   return { app, config, logger, chaosEngine };
