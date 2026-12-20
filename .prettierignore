@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+.scannerwork
+.sonar
+runs/*/workflow.sqlite*
+runs/*/memory.sqlite*
+runs/*/audit.sqlite*
+.env
