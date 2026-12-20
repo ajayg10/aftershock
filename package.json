@@ -23,7 +23,9 @@
     "sonar": "npx @sonar/scan",
     "demo:up": "npm run build && docker compose -f packages/demo-app/docker-compose.yml up -d --build --wait",
     "demo:down": "docker compose -f packages/demo-app/docker-compose.yml down",
-    "demo:baseline": "npm --workspace=@aftershock/demo-app run baseline"
+    "demo:baseline": "npm --workspace=@aftershock/demo-app run baseline",
+    "dashboard:build": "npm --workspace=@aftershock/dashboard run build",
+    "dashboard:dev": "npm --workspace=@aftershock/dashboard run dev"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",

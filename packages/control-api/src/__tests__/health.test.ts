@@ -47,5 +47,24 @@ describe("Control API health & readiness endpoints", () => {
     expect(ready.ready).toBe(true);
     expect(ready.dryRunMode).toBe(true);
     expect(ready.integrations.omega.package).toBe("@future-agi/omega-core");
+
+    const expRes = await fetch(`http://127.0.0.1:${srv.port}/api/experiments`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        targetService: "user-service",
+        failureType: "api-latency",
+        intensity: 200,
+        durationMs: 2000,
+        hypothesis: "API dry-run test"
+      })
+    });
+    expect(expRes.status).toBe(201);
+
+    const missionsRes = await fetch(`http://127.0.0.1:${srv.port}/api/missions`);
+    expect(missionsRes.status).toBe(200);
+
+    const sonarRes = await fetch(`http://127.0.0.1:${srv.port}/api/sonarqube/status`);
+    expect(sonarRes.status).toBe(200);
   });
 });

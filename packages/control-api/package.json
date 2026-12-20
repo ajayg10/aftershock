@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@aftershock/chaos-engine": "*",
+    "@aftershock/demo-app": "*",
     "@aftershock/integrations": "*",
     "@aftershock/observability": "*",
     "@aftershock/orchestrator": "*",

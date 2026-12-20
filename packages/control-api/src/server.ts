@@ -17,6 +17,7 @@ import {
   SafetyViolationError
 } from "@aftershock/chaos-engine";
 import { SonarQubeClient, TirionWorker, hasOmegaModelConfig } from "@aftershock/integrations";
+import { generateBaselineReport } from "@aftershock/demo-app";
 import { TelemetryCollector } from "@aftershock/observability";
 import { MissionOrchestrator, NightShiftRunner } from "@aftershock/orchestrator";
 
@@ -172,6 +173,69 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
       return;
     }
     res.status(200).json(JSON.parse(readFileSync(path, "utf8")));
+  });
+
+  app.post("/api/baseline/run", async (_req: Request, res: Response) => {
+    try {
+      const report = await generateBaselineReport({
+        outDir: join(config.RUNS_DIR, "baseline"),
+        iterations: 24
+      });
+      res.status(200).json(report);
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
+  app.get("/api/sonarqube/status", async (_req: Request, res: Response) => {
+    if (!sonar.isConfigured()) {
+      res.status(200).json({
+        configured: false,
+        projectKey: config.SONAR_PROJECT_KEY,
+        branch: config.SONAR_BRANCH,
+        status: "UNCONFIGURED"
+      });
+      return;
+    }
+    try {
+      const report = await sonar.getQualityGateReport();
+      res.status(200).json({ configured: true, ...report });
+    } catch (error) {
+      res.status(502).json({
+        configured: true,
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  app.get("/api/stream", (req: Request, res: Response) => {
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+    res.flushHeaders();
+
+    const sendSnapshot = async () => {
+      try {
+        const sample = await telemetry.sampleServices();
+        const payload = {
+          telemetry: sample,
+          activeExperimentId: chaosEngine.getActiveExperimentId(),
+          killSwitchEngaged: chaosEngine.safetyGuard.isKillSwitchEngaged()
+        };
+        res.write(`event: telemetry\ndata: ${JSON.stringify(payload)}\n\n`);
+      } catch {
+        // Ignore transient sample error
+      }
+    };
+
+    void sendSnapshot();
+    const timer = setInterval(() => {
+      void sendSnapshot();
+    }, 2000);
+
+    req.on("close", () => {
+      clearInterval(timer);
+    });
   });
 
   app.get("/api/observations", (_req: Request, res: Response) => {
