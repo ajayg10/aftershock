@@ -5,6 +5,16 @@ interface Props {
   missionDetails: MissionDetails | null;
 }
 
+function downloadBlob(filename: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function MorningReportScreen({ selectedMission, missionDetails }: Props) {
   const report = selectedMission?.morningReport;
   const md = missionDetails?.morningReportMarkdown;
@@ -12,11 +22,47 @@ export function MorningReportScreen({ selectedMission, missionDetails }: Props) 
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-slate-800 bg-[#0d131f] p-6">
-        <h2 className="text-lg font-semibold text-slate-100">Autonomous Morning Report</h2>
-        <p className="mt-1 text-xs text-slate-400">
-          Generated from real persisted checkpoints, observations, Tirion diffs, and verification
-          results
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-100">Autonomous Morning Report</h2>
+            <p className="mt-1 text-xs text-slate-400">
+              Generated from real persisted checkpoints, observations, Tirion diffs, and
+              verification results
+            </p>
+          </div>
+          {(report || md) && (
+            <div className="flex gap-2">
+              {md && (
+                <button
+                  onClick={() =>
+                    downloadBlob(
+                      `${selectedMission?.missionId ?? "morning"}-report.md`,
+                      md,
+                      "text/markdown"
+                    )
+                  }
+                  className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                >
+                  Download .md
+                </button>
+              )}
+              {report && (
+                <button
+                  onClick={() =>
+                    downloadBlob(
+                      `${selectedMission?.missionId ?? "morning"}-report.json`,
+                      JSON.stringify(report, null, 2),
+                      "application/json"
+                    )
+                  }
+                  className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                >
+                  Download .json
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
         {!report && !md ? (
           <div className="mt-6 rounded-lg border border-dashed border-slate-800 p-6 text-center text-xs text-slate-500">

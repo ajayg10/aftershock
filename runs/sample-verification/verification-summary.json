@@ -1,0 +1,231 @@
+{
+  "generatedAt": "2026-12-21T05:17:08.500Z",
+  "baseline": {
+    "generatedAt": "2026-12-21T05:16:14.586Z",
+    "environment": "isolated-docker",
+    "services": [
+      {
+        "service": "api-gateway",
+        "url": "http://127.0.0.1:4001",
+        "healthy": true,
+        "ready": true,
+        "metrics": {
+          "service": "api-gateway",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 19,
+          "errorCount": 0,
+          "errorRate": 0,
+          "dependencyErrors": 0,
+          "statusCodes": {
+            "200": 13,
+            "201": 6
+          },
+          "latencyMs": {
+            "avg": 43.73,
+            "p50": 19.98,
+            "p95": 95.86,
+            "p99": 95.86
+          },
+          "memoryRssMb": 89.56,
+          "uptimeSeconds": 19330,
+          "capturedAt": "2026-12-21T05:16:14.585Z"
+        }
+      },
+      {
+        "service": "user-service",
+        "url": "http://127.0.0.1:4002",
+        "healthy": true,
+        "ready": true,
+        "metrics": {
+          "service": "user-service",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 19,
+          "errorCount": 0,
+          "errorRate": 0,
+          "dependencyErrors": 0,
+          "statusCodes": {
+            "200": 19
+          },
+          "latencyMs": {
+            "avg": 2.85,
+            "p50": 2.37,
+            "p95": 7.67,
+            "p99": 7.67
+          },
+          "memoryRssMb": 73.14,
+          "uptimeSeconds": 45,
+          "capturedAt": "2026-12-21T05:16:14.577Z"
+        }
+      },
+      {
+        "service": "order-service",
+        "url": "http://127.0.0.1:4003",
+        "healthy": true,
+        "ready": true,
+        "metrics": {
+          "service": "order-service",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 13,
+          "errorCount": 0,
+          "errorRate": 0,
+          "dependencyErrors": 0,
+          "statusCodes": {
+            "200": 7,
+            "201": 6
+          },
+          "latencyMs": {
+            "avg": 8.44,
+            "p50": 8.48,
+            "p95": 18.99,
+            "p99": 18.99
+          },
+          "memoryRssMb": 91.05,
+          "uptimeSeconds": 19334,
+          "capturedAt": "2026-12-21T05:16:14.583Z"
+        }
+      }
+    ],
+    "workload": {
+      "gatewayUrl": "http://127.0.0.1:4001",
+      "startedAt": "2026-12-21T05:16:14.154Z",
+      "endedAt": "2026-12-21T05:16:14.532Z",
+      "durationMs": 378.4,
+      "totalRequests": 18,
+      "successCount": 18,
+      "failureCount": 0,
+      "errorRate": 0,
+      "statusCodes": {
+        "200": 12,
+        "201": 6
+      },
+      "latencyMs": {
+        "avg": 58.8,
+        "p50": 70.09,
+        "p95": 179.02,
+        "p99": 179.02,
+        "max": 179.02
+      },
+      "createdOrderIds": [
+        "ord-34d1443d",
+        "ord-6d789b25",
+        "ord-0a396eab",
+        "ord-c252cbc8",
+        "ord-d952659b",
+        "ord-b58ad41d"
+      ],
+      "correlationIds": [
+        "9b636137-1897-4599-8db6-f186e451de19",
+        "5f56d4d5-2d5f-45b0-b0df-68513a0cce8f",
+        "35463f2c-29ea-4096-b803-712cfd85d710",
+        "0a78ea3b-a8f6-456b-824a-b66784930fd2",
+        "49d376ef-8416-4ba3-beaf-8eeeca8ea030",
+        "a05bc9cc-0366-40c9-ad05-3e768b3bfe8a",
+        "aa77bd6c-a846-4ebf-ba2a-eddaf2da30f6",
+        "d56da1bb-985f-4133-b9fb-94cd615fd280",
+        "b07f804e-de7b-47e7-8a1e-76e43992ac9a",
+        "42bd6bf1-2c9a-4cb2-ae7f-b3a157386670",
+        "91429cc5-0a4d-46cc-9b2c-527caf08ef0f",
+        "e552d26a-39ca-4267-a891-f189c60fc877",
+        "3edeed84-e909-4c17-b341-98f127d667c0",
+        "563b7e2c-cdcb-4173-a480-62d9b0a12324",
+        "a7a3b72f-90dd-44c3-9d97-c3c6135cb137",
+        "1e0a91d6-a6f1-4d26-b5a0-10b0ced81dd3",
+        "b5e2c30f-6765-4a0d-bc13-62784fdc0580",
+        "f9d11d53-e651-45b5-9a57-c6d2871a0693"
+      ],
+      "sampleFailures": []
+    },
+    "dataIntegrity": {
+      "ok": true,
+      "userCount": 6,
+      "orderCount": 151,
+      "orphanedOrders": 0,
+      "invalidAmounts": 0
+    },
+    "allHealthy": true,
+    "passed": true
+  },
+  "results": [
+    {
+      "experimentId": "verify-db-unavailable",
+      "failureType": "db-unavailable",
+      "targetService": "postgres",
+      "state": "TIMED_OUT_ROLLBACK",
+      "rollbackVerified": true,
+      "errorRate": 1,
+      "p95LatencyMs": 18.58,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1730,
+      "dataIntegrityPreserved": true,
+      "whatFailed": "15/15 requests failed (HTTP 502: 10, HTTP 503: 5) during db-unavailable on postgres."
+    },
+    {
+      "experimentId": "verify-api-latency",
+      "failureType": "api-latency",
+      "targetService": "user-service",
+      "state": "TIMED_OUT_ROLLBACK",
+      "rollbackVerified": true,
+      "errorRate": 0,
+      "p95LatencyMs": 603.7,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1748,
+      "dataIntegrityPreserved": true,
+      "whatFailed": "No HTTP 5xx failures, but p95 latency degraded from 179.02ms to 603.7ms during api-latency on user-service."
+    },
+    {
+      "experimentId": "verify-network-jitter",
+      "failureType": "network-jitter",
+      "targetService": "user-service",
+      "state": "TIMED_OUT_ROLLBACK",
+      "rollbackVerified": true,
+      "errorRate": 0.5333,
+      "p95LatencyMs": 10.96,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1370,
+      "dataIntegrityPreserved": true,
+      "whatFailed": "8/15 requests failed (HTTP 502: 5, HTTP 503: 3) during network-jitter on user-service."
+    },
+    {
+      "experimentId": "verify-service-restart",
+      "failureType": "service-restart",
+      "targetService": "user-service",
+      "state": "TIMED_OUT_ROLLBACK",
+      "rollbackVerified": true,
+      "errorRate": 0,
+      "p95LatencyMs": 49.3,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1789,
+      "dataIntegrityPreserved": true,
+      "whatFailed": "System absorbed service-restart on user-service with 0 failures."
+    },
+    {
+      "experimentId": "verify-resource-pressure",
+      "failureType": "resource-pressure",
+      "targetService": "order-service",
+      "state": "TIMED_OUT_ROLLBACK",
+      "rollbackVerified": true,
+      "errorRate": 0,
+      "p95LatencyMs": 14.21,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1783,
+      "dataIntegrityPreserved": true,
+      "whatFailed": "System absorbed resource-pressure on order-service with 0 failures."
+    },
+    {
+      "experimentId": "verify-sequential-chain",
+      "failureType": "sequential-chain",
+      "targetService": "api-gateway",
+      "state": "COMPLETED",
+      "rollbackVerified": true,
+      "errorRate": 1,
+      "p95LatencyMs": 27.05,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1781,
+      "dataIntegrityPreserved": true,
+      "whatFailed": "15/15 requests failed (HTTP 502: 10, HTTP 503: 5) during sequential-chain on api-gateway."
+    }
+  ]
+}

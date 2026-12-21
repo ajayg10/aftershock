@@ -23,7 +23,7 @@ import {
 import { MissionControlScreen } from "./components/MissionControlScreen";
 import { ServiceTopologyScreen } from "./components/ServiceTopologyScreen";
 import { ExperimentLabScreen } from "./components/ExperimentLabScreen";
-import { LiveObservabilityScreen } from "./components/LiveObservabilityScreen";
+import { LiveObservabilityScreen, type LiveLogEntry } from "./components/LiveObservabilityScreen";
 import { IncidentRoomScreen } from "./components/IncidentRoomScreen";
 import { RecoveryVerificationScreen } from "./components/RecoveryVerificationScreen";
 import { MissionHistoryScreen } from "./components/MissionHistoryScreen";
@@ -51,22 +51,25 @@ export function App() {
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
   const [missionDetails, setMissionDetails] = useState<MissionDetails | null>(null);
   const [sonarStatus, setSonarStatus] = useState<SonarStatusResponse | null>(null);
+  const [liveLogs, setLiveLogs] = useState<LiveLogEntry[]>([]);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
 
   const refreshAll = useCallback(async () => {
     try {
-      const [r, exp, m, sonar] = await Promise.all([
+      const [r, exp, m, sonar, logsRes] = await Promise.all([
         api.getReady(),
         api.getExperiments(),
         api.getMissions(),
-        api.getSonarStatus()
+        api.getSonarStatus(),
+        api.getLogs(60)
       ]);
       setReady(r);
       setExperiments(exp.experiments);
       setActiveExperimentId(exp.activeExperimentId);
       setMissions(m.missions);
       setSonarStatus(sonar);
+      setLiveLogs(logsRes.logs);
       setSelectedMissionId((prev) => prev ?? m.missions[0]?.missionId ?? null);
       setBannerError(null);
     } catch (err) {
@@ -249,7 +252,11 @@ export function App() {
           />
         )}
         {screen === "observability" && (
-          <LiveObservabilityScreen telemetry={telemetry} history={telemetryHistory} />
+          <LiveObservabilityScreen
+            telemetry={telemetry}
+            history={telemetryHistory}
+            logs={liveLogs}
+          />
         )}
         {screen === "incidents" && <IncidentRoomScreen missionDetails={missionDetails} />}
         {screen === "verification" && (
@@ -260,6 +267,10 @@ export function App() {
             missions={missions}
             selectedMissionId={selectedMissionId}
             onSelectMission={setSelectedMissionId}
+            onResumeMission={(id) => {
+              void api.resumeMission(id).then(() => refreshAll());
+            }}
+            omegaConfigured={Boolean(ready?.integrations.omega.modelConfigured)}
             missionDetails={missionDetails}
             experiments={experiments}
           />

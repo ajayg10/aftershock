@@ -184,6 +184,45 @@ export class TelemetryCollector {
     }
   }
 
+  private parseDockerLogLines(
+    service: TargetService,
+    rawOutput: string,
+    predicate?: (obj: { correlationId?: string; experimentId?: string; level?: string }) => boolean
+  ): CorrelatedLogEntry[] {
+    const entries: CorrelatedLogEntry[] = [];
+    for (const line of rawOutput.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("{")) continue;
+      try {
+        const obj = JSON.parse(trimmed) as {
+          time?: string;
+          level?: string;
+          correlationId?: string;
+          requestId?: string;
+          experimentId?: string;
+          statusCode?: number;
+          msg?: string;
+          err?: { message?: string };
+        };
+        if (predicate && !predicate(obj)) continue;
+        entries.push({
+          service,
+          timestamp: obj.time ?? new Date().toISOString(),
+          level: obj.level ?? "info",
+          ...(obj.correlationId ? { correlationId: obj.correlationId } : {}),
+          ...(obj.requestId ? { requestId: obj.requestId } : {}),
+          ...(obj.experimentId ? { experimentId: obj.experimentId } : {}),
+          ...(obj.statusCode !== undefined ? { statusCode: obj.statusCode } : {}),
+          msg: obj.msg ?? "",
+          ...(obj.err?.message ? { errorMessage: obj.err.message } : {})
+        });
+      } catch {
+        // Skip non-JSON lines
+      }
+    }
+    return entries;
+  }
+
   async collectCorrelatedLogs(options: {
     sinceIso: string;
     correlationIds: ReadonlySet<string>;
@@ -200,48 +239,44 @@ export class TelemetryCollector {
           ["logs", "--since", options.sinceIso, "--tail", "300", container],
           { timeout: 5000, windowsHide: true }
         );
-        const combined = `${stdout}\n${stderr}`;
-        for (const line of combined.split(/\r?\n/)) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("{")) continue;
-          try {
-            const obj = JSON.parse(trimmed) as {
-              time?: string;
-              level?: string;
-              correlationId?: string;
-              requestId?: string;
-              experimentId?: string;
-              statusCode?: number;
-              msg?: string;
-              err?: { message?: string };
-            };
-            const matchesCorr =
-              (obj.correlationId && options.correlationIds.has(obj.correlationId)) ||
+        entries.push(
+          ...this.parseDockerLogLines(
+            service,
+            `${stdout}\n${stderr}`,
+            (obj) =>
+              Boolean(obj.correlationId && options.correlationIds.has(obj.correlationId)) ||
               obj.experimentId === options.experimentId ||
               obj.level === "error" ||
-              obj.level === "warn";
-            if (!matchesCorr) continue;
-            entries.push({
-              service,
-              timestamp: obj.time ?? new Date().toISOString(),
-              level: obj.level ?? "info",
-              ...(obj.correlationId ? { correlationId: obj.correlationId } : {}),
-              ...(obj.requestId ? { requestId: obj.requestId } : {}),
-              ...(obj.experimentId ? { experimentId: obj.experimentId } : {}),
-              ...(obj.statusCode !== undefined ? { statusCode: obj.statusCode } : {}),
-              msg: obj.msg ?? "",
-              ...(obj.err?.message ? { errorMessage: obj.err.message } : {})
-            });
-          } catch {
-            // Skip non-JSON lines
-          }
-        }
+              obj.level === "warn"
+          )
+        );
       } catch {
         // Container logs unavailable in non-Docker unit test
       }
     }
 
     return entries.sort((a, b) => a.timestamp.localeCompare(b.timestamp)).slice(-200);
+  }
+
+  async collectRecentLogs(limit = 80): Promise<CorrelatedLogEntry[]> {
+    const services: TargetService[] = ["api-gateway", "user-service", "order-service"];
+    const entries: CorrelatedLogEntry[] = [];
+
+    for (const service of services) {
+      const container = CONTAINER_MAP[service];
+      try {
+        const { stdout, stderr } = await execFileAsync(
+          "docker",
+          ["logs", "--tail", String(Math.min(100, limit)), container],
+          { timeout: 3000, windowsHide: true }
+        );
+        entries.push(...this.parseDockerLogLines(service, `${stdout}\n${stderr}`));
+      } catch {
+        // Container logs unavailable in offline unit tests
+      }
+    }
+
+    return entries.sort((a, b) => b.timestamp.localeCompare(a.timestamp)).slice(0, limit);
   }
 
   async waitForRecovery(maxWaitMs = 15_000): Promise<{

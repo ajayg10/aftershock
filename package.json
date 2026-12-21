@@ -28,7 +28,9 @@
     "dashboard:dev": "npm --workspace=@aftershock/dashboard run dev",
     "start": "npm --workspace=@aftershock/control-api start",
     "nightshift": "npm --workspace=@aftershock/orchestrator run nightshift --",
-    "drill:pull-the-plug": "node scripts/pull-the-plug-drill.mjs"
+    "drill:pull-the-plug": "node scripts/pull-the-plug-drill.mjs",
+    "doctor": "node scripts/preflight.mjs",
+    "verify:experiments": "node scripts/verify-all-experiments.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",

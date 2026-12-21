@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "verify-api-latency",
+    "targetService": "user-service",
+    "failureType": "api-latency",
+    "intensity": 500,
+    "durationMs": 5000,
+    "hypothesis": "500ms latency on user-service inflates gateway p95 latency",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove user-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "TIMED_OUT_ROLLBACK",
+  "dryRun": false,
+  "startedAt": "2026-12-21T05:16:22.760Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-21T05:16:22.760Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:22.760Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:27.761Z",
+      "event": "rolling_back",
+      "detail": "timeout_watchdog"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:27.768Z",
+      "event": "rollback_finished",
+      "detail": "state=TIMED_OUT_ROLLBACK, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-21T05:16:27.768Z"
+}

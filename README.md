@@ -47,9 +47,15 @@ AFTERSHOCK (NIGHTSHIFT CHAOS LAB) is an autonomous AI-powered chaos engineering 
    ```bash
    npm run demo:up
    npm run demo:baseline
+   npm run doctor
    ```
 
    Baseline outputs are saved in [runs/baseline/BASELINE_REPORT.md](./runs/baseline/BASELINE_REPORT.md).
+   You can also run all 6 controlled chaos experiment types end-to-end against the isolated stack with:
+
+   ```bash
+   npm run verify:experiments
+   ```
 
 4. **Start the Control API + Dashboard:**
 

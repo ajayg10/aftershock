@@ -225,6 +225,25 @@ export const api = {
     }),
   getObservations: () =>
     jsonFetch<{ observations: Array<Record<string, unknown>> }>("/api/observations"),
+  getLogs: (limit = 60) =>
+    jsonFetch<{
+      logs: Array<{
+        service: string;
+        timestamp: string;
+        level: string;
+        correlationId?: string;
+        requestId?: string;
+        experimentId?: string;
+        statusCode?: number;
+        msg: string;
+        errorMessage?: string;
+      }>;
+    }>(`/api/logs?limit=${limit}`),
+  resumeMission: (id: string) =>
+    jsonFetch<{ resuming: boolean; missionId: string }>(
+      `/api/missions/${encodeURIComponent(id)}/resume`,
+      { method: "POST" }
+    ),
   getSonarStatus: () => jsonFetch<SonarStatusResponse>("/api/sonarqube/status"),
   runBaseline: () => jsonFetch<Record<string, unknown>>("/api/baseline/run", { method: "POST" })
 };

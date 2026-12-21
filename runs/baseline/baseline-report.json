@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T16:45:25.161Z",
+  "generatedAt": "2026-12-21T05:16:14.586Z",
   "environment": "isolated-docker",
   "services": [
     {
@@ -11,23 +11,23 @@
         "service": "api-gateway",
         "healthy": true,
         "ready": true,
-        "requestCount": 31,
+        "requestCount": 19,
         "errorCount": 0,
         "errorRate": 0,
         "dependencyErrors": 0,
         "statusCodes": {
-          "200": 21,
-          "201": 10
+          "200": 13,
+          "201": 6
         },
         "latencyMs": {
-          "avg": 76.14,
-          "p50": 83.25,
-          "p95": 191.46,
-          "p99": 191.64
+          "avg": 43.73,
+          "p50": 19.98,
+          "p95": 95.86,
+          "p99": 95.86
         },
-        "memoryRssMb": 81.18,
-        "uptimeSeconds": 96,
-        "capturedAt": "2026-12-20T16:45:25.051Z"
+        "memoryRssMb": 89.56,
+        "uptimeSeconds": 19330,
+        "capturedAt": "2026-12-21T05:16:14.585Z"
       }
     },
     {
@@ -39,22 +39,22 @@
         "service": "user-service",
         "healthy": true,
         "ready": true,
-        "requestCount": 31,
+        "requestCount": 19,
         "errorCount": 0,
         "errorRate": 0,
         "dependencyErrors": 0,
         "statusCodes": {
-          "200": 31
+          "200": 19
         },
         "latencyMs": {
-          "avg": 5.83,
-          "p50": 3.69,
-          "p95": 19.93,
-          "p99": 27.61
+          "avg": 2.85,
+          "p50": 2.37,
+          "p95": 7.67,
+          "p99": 7.67
         },
-        "memoryRssMb": 72.78,
-        "uptimeSeconds": 103,
-        "capturedAt": "2026-12-20T16:45:24.940Z"
+        "memoryRssMb": 73.14,
+        "uptimeSeconds": 45,
+        "capturedAt": "2026-12-21T05:16:14.577Z"
       }
     },
     {
@@ -66,96 +66,80 @@
         "service": "order-service",
         "healthy": true,
         "ready": true,
-        "requestCount": 21,
+        "requestCount": 13,
         "errorCount": 0,
         "errorRate": 0,
         "dependencyErrors": 0,
         "statusCodes": {
-          "200": 11,
-          "201": 10
+          "200": 7,
+          "201": 6
         },
         "latencyMs": {
-          "avg": 30.42,
-          "p50": 12.28,
-          "p95": 101.11,
-          "p99": 181.72
+          "avg": 8.44,
+          "p50": 8.48,
+          "p95": 18.99,
+          "p99": 18.99
         },
-        "memoryRssMb": 82.05,
-        "uptimeSeconds": 99,
-        "capturedAt": "2026-12-20T16:45:24.946Z"
+        "memoryRssMb": 91.05,
+        "uptimeSeconds": 19334,
+        "capturedAt": "2026-12-21T05:16:14.583Z"
       }
     }
   ],
   "workload": {
     "gatewayUrl": "http://127.0.0.1:4001",
-    "startedAt": "2026-12-20T16:45:24.099Z",
-    "endedAt": "2026-12-20T16:45:24.974Z",
-    "durationMs": 873.43,
-    "totalRequests": 30,
-    "successCount": 30,
+    "startedAt": "2026-12-21T05:16:14.154Z",
+    "endedAt": "2026-12-21T05:16:14.532Z",
+    "durationMs": 378.4,
+    "totalRequests": 18,
+    "successCount": 18,
     "failureCount": 0,
     "errorRate": 0,
     "statusCodes": {
-      "200": 20,
-      "201": 10
+      "200": 12,
+      "201": 6
     },
     "latencyMs": {
-      "avg": 83.71,
-      "p50": 82.18,
-      "p95": 183.97,
-      "p99": 186.79,
-      "max": 186.79
+      "avg": 58.8,
+      "p50": 70.09,
+      "p95": 179.02,
+      "p99": 179.02,
+      "max": 179.02
     },
     "createdOrderIds": [
-      "ord-e5d9212f",
-      "ord-f46de189",
-      "ord-9e574ba8",
-      "ord-987a0e11",
-      "ord-19bce894",
-      "ord-ad15e643",
-      "ord-8252cf0d",
-      "ord-3d4795b9",
-      "ord-f9c446eb",
-      "ord-344649a0"
+      "ord-34d1443d",
+      "ord-6d789b25",
+      "ord-0a396eab",
+      "ord-c252cbc8",
+      "ord-d952659b",
+      "ord-b58ad41d"
     ],
     "correlationIds": [
-      "059535e2-2f2d-4330-9d5d-3aa48f3fe66f",
-      "c6a247a5-379c-4bf1-aaba-7ac4a64bf274",
-      "137eec14-992f-4108-ba4c-8ee962d2dcd7",
-      "89addd4b-7f3d-4a33-9651-033f335285a4",
-      "eaea3a75-81c3-4321-98e4-8f5489edebb9",
-      "14450c52-13cd-41a3-a06e-7f288f051ec6",
-      "3e5a2c42-058c-4261-a66a-05b9e1f11e93",
-      "96fcf840-5106-476b-b2d1-ef5c2bd8167f",
-      "0533b642-4b0b-430a-98a9-314ec4f9ad6a",
-      "1e3d7288-cd8c-49e6-b41a-1d4dc573bf36",
-      "e0873c0e-6cd0-4611-821d-1ccf8b6a6787",
-      "a1d7bd77-59a3-4fcd-8cfa-c08c10b276d3",
-      "57f96299-164c-4178-ba3d-6dd2048bbdb2",
-      "d57e144e-1e65-4c43-9453-a0735a5e77d2",
-      "0f72e107-7542-4799-8bbf-33746c3b722d",
-      "ef9e708f-3cd3-4df8-bdc4-b4c4b654807d",
-      "16c79d34-b7f4-4293-8c09-796b9899c0ad",
-      "5ccc8b93-56b6-477a-8413-be4fe60eaab8",
-      "205527fe-436c-40a4-8a98-cd695a7e94a5",
-      "b733e1d5-5313-4475-b6db-2f0b05aec6fb",
-      "4db51fcb-5329-4f0d-a8e1-ded24d98a474",
-      "be73ccad-2018-4fc8-abbe-61a5a4789aab",
-      "b69fda37-0df4-495d-86ec-d9f4b25b59dd",
-      "2f21738d-4cae-4a76-84e9-6272c0a08aaa",
-      "c551a995-6f94-4a00-b755-f988bc33c469",
-      "2deebc6f-18a4-4738-bf87-1b3304f3b44e",
-      "452215ec-022f-4e60-8276-519c02f403d5",
-      "a518c8ce-540f-43fb-bf93-54616f589ca6",
-      "7c7753c8-4c13-4367-822f-11b13634b114",
-      "5a8ffb44-4abc-4016-8773-2c33a90bf703"
+      "9b636137-1897-4599-8db6-f186e451de19",
+      "5f56d4d5-2d5f-45b0-b0df-68513a0cce8f",
+      "35463f2c-29ea-4096-b803-712cfd85d710",
+      "0a78ea3b-a8f6-456b-824a-b66784930fd2",
+      "49d376ef-8416-4ba3-beaf-8eeeca8ea030",
+      "a05bc9cc-0366-40c9-ad05-3e768b3bfe8a",
+      "aa77bd6c-a846-4ebf-ba2a-eddaf2da30f6",
+      "d56da1bb-985f-4133-b9fb-94cd615fd280",
+      "b07f804e-de7b-47e7-8a1e-76e43992ac9a",
+      "42bd6bf1-2c9a-4cb2-ae7f-b3a157386670",
+      "91429cc5-0a4d-46cc-9b2c-527caf08ef0f",
+      "e552d26a-39ca-4267-a891-f189c60fc877",
+      "3edeed84-e909-4c17-b341-98f127d667c0",
+      "563b7e2c-cdcb-4173-a480-62d9b0a12324",
+      "a7a3b72f-90dd-44c3-9d97-c3c6135cb137",
+      "1e0a91d6-a6f1-4d26-b5a0-10b0ced81dd3",
+      "b5e2c30f-6765-4a0d-bc13-62784fdc0580",
+      "f9d11d53-e651-45b5-9a57-c6d2871a0693"
     ],
     "sampleFailures": []
   },
   "dataIntegrity": {
     "ok": true,
     "userCount": 6,
-    "orderCount": 27,
+    "orderCount": 151,
     "orphanedOrders": 0,
     "invalidAmounts": 0
   },

@@ -66,5 +66,10 @@ describe("Control API health & readiness endpoints", () => {
 
     const sonarRes = await fetch(`http://127.0.0.1:${srv.port}/api/sonarqube/status`);
     expect(sonarRes.status).toBe(200);
+
+    const logsRes = await fetch(`http://127.0.0.1:${srv.port}/api/logs?limit=20`);
+    expect(logsRes.status).toBe(200);
+    const logsJson = (await logsRes.json()) as { logs: unknown[] };
+    expect(Array.isArray(logsJson.logs)).toBe(true);
   });
 });

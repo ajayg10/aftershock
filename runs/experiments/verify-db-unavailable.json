@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "verify-db-unavailable",
+    "targetService": "postgres",
+    "failureType": "db-unavailable",
+    "intensity": 1,
+    "durationMs": 4000,
+    "hypothesis": "Database unavailability causes /ready and DB-backed endpoints to fail fast",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove postgres fault rule via chaos-proxy /_chaos/reset and verify /ready"
+  },
+  "state": "TIMED_OUT_ROLLBACK",
+  "dryRun": false,
+  "startedAt": "2026-12-21T05:16:14.588Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-21T05:16:14.588Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:14.588Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:18.598Z",
+      "event": "rolling_back",
+      "detail": "timeout_watchdog"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:18.606Z",
+      "event": "rollback_finished",
+      "detail": "state=TIMED_OUT_ROLLBACK, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-21T05:16:18.606Z"
+}

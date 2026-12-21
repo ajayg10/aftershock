@@ -1,6 +1,6 @@
 # AFTERSHOCK — Pre-Chaos Baseline Report
 
-- **Generated At:** 2026-12-20T16:45:25.161Z
+- **Generated At:** 2026-12-21T05:16:14.586Z
 - **Environment:** `isolated-docker`
 - **Overall Status:** PASS (Healthy Baseline)
 
@@ -8,22 +8,22 @@
 
 | Service       | Healthy | Ready | Requests | Errors | Error Rate | p95 Latency (ms) |
 | ------------- | ------- | ----- | -------: | -----: | ---------: | ---------------: |
-| api-gateway   | true    | true  |       31 |      0 |          0 |           191.46 |
-| user-service  | true    | true  |       31 |      0 |          0 |            19.93 |
-| order-service | true    | true  |       21 |      0 |          0 |           101.11 |
+| api-gateway   | true    | true  |       19 |      0 |          0 |            95.86 |
+| user-service  | true    | true  |       19 |      0 |          0 |             7.67 |
+| order-service | true    | true  |       13 |      0 |          0 |            18.99 |
 
 ## Deterministic Workload Summary
 
-- **Total Requests:** 30
-- **Succeeded / Failed:** 30 / 0
+- **Total Requests:** 18
+- **Succeeded / Failed:** 18 / 0
 - **Error Rate:** 0.00%
-- **Latency (ms):** avg=83.71, p50=82.18, p95=183.97, p99=186.79, max=186.79
-- **Orders Created:** 10
+- **Latency (ms):** avg=58.8, p50=70.09, p95=179.02, p99=179.02, max=179.02
+- **Orders Created:** 6
 
 ## Synthetic Data Integrity (PostgreSQL)
 
 - **Users:** 6
-- **Orders:** 27
+- **Orders:** 151
 - **Orphaned Orders:** 0
 - **Invalid Amounts:** 0
 - **Integrity Check:** OK

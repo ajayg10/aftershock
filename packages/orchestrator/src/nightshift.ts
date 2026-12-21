@@ -63,11 +63,21 @@ export class NightShiftRunner {
 
       const cycleNumber = cyclesCompleted + cyclesFailed + 1;
       try {
-        await orchestrator.runCycle(
+        const result = await orchestrator.runCycle(
           `Autonomous Night Shift Cycle #${cycleNumber}. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.`,
           options.signal
         );
-        cyclesCompleted += 1;
+        if (result.status === "succeeded") {
+          cyclesCompleted += 1;
+        } else {
+          cyclesFailed += 1;
+          orchestrator.appendLog("nightshift_cycle_failed_status", {
+            cycleNumber,
+            status: result.status,
+            statusReason: result.statusReason
+          });
+          await orchestrator.chaosEngine.reconcileOnBoot();
+        }
       } catch (error) {
         cyclesFailed += 1;
         orchestrator.appendLog("nightshift_cycle_error", {

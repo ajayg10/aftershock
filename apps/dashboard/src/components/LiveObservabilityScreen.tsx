@@ -1,11 +1,24 @@
 import type { TelemetrySnapshot } from "../api";
 
+export interface LiveLogEntry {
+  service: string;
+  timestamp: string;
+  level: string;
+  correlationId?: string;
+  requestId?: string;
+  experimentId?: string;
+  statusCode?: number;
+  msg: string;
+  errorMessage?: string;
+}
+
 interface Props {
   telemetry: TelemetrySnapshot | null;
   history: TelemetrySnapshot[];
+  logs: LiveLogEntry[];
 }
 
-export function LiveObservabilityScreen({ telemetry, history }: Props) {
+export function LiveObservabilityScreen({ telemetry, history, logs }: Props) {
   const gatewaySeries = history.map((snap) => {
     const gw = snap.services.find((s) => s.service === "api-gateway");
     return {
@@ -134,6 +147,52 @@ export function LiveObservabilityScreen({ telemetry, history }: Props) {
               ))
             )}
           </div>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-800 bg-[#0d131f] p-5">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-semibold text-slate-100">
+            Live Event & Correlated Container Log Stream
+          </h3>
+          <span className="font-mono text-xs text-slate-400">{logs.length} recent entries</span>
+        </div>
+        <div className="mt-3 max-h-64 space-y-1.5 overflow-auto font-mono text-xs">
+          {logs.length === 0 ? (
+            <div className="text-slate-500">
+              No recent structured container logs available (start Docker demo stack to stream).
+            </div>
+          ) : (
+            logs.map((entry, idx) => (
+              <div
+                key={idx}
+                className="flex flex-wrap items-center gap-2 rounded border border-slate-800/80 bg-slate-950/60 px-3 py-1.5"
+              >
+                <span className="text-slate-500">{entry.timestamp.slice(11, 19)}</span>
+                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-cyan-300">
+                  {entry.service}
+                </span>
+                <span
+                  className={
+                    entry.level === "error"
+                      ? "text-rose-400"
+                      : entry.level === "warn"
+                        ? "text-amber-300"
+                        : "text-emerald-300"
+                  }
+                >
+                  {entry.level}
+                </span>
+                {entry.statusCode !== undefined && (
+                  <span className="text-slate-300">HTTP {entry.statusCode}</span>
+                )}
+                {entry.correlationId && (
+                  <span className="text-slate-500">corr={entry.correlationId.slice(0, 8)}</span>
+                )}
+                <span className="text-slate-200">{entry.msg}</span>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

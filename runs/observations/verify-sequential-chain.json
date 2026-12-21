@@ -1,0 +1,994 @@
+{
+  "experimentId": "verify-sequential-chain",
+  "collectedAt": "2026-12-21T05:17:06.500Z",
+  "windowStart": "2026-12-21T05:17:00.444Z",
+  "windowEnd": "2026-12-21T05:17:06.500Z",
+  "experimentState": "INJECTING",
+  "samples": [
+    {
+      "timestamp": "2026-12-21T05:17:02.460Z",
+      "services": [
+        {
+          "service": "api-gateway",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 94,
+          "errorCount": 23,
+          "errorRate": 0.2447,
+          "dependencyErrors": 23,
+          "statusCodes": {
+            "200": 48,
+            "201": 23,
+            "502": 15,
+            "503": 8
+          },
+          "avgLatencyMs": 98.1,
+          "p50LatencyMs": 9.12,
+          "p95LatencyMs": 512.47,
+          "p99LatencyMs": 601.64
+        },
+        {
+          "service": "user-service",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 30,
+          "errorCount": 0,
+          "errorRate": 0,
+          "dependencyErrors": 0,
+          "statusCodes": {
+            "200": 30
+          },
+          "avgLatencyMs": 5.31,
+          "p50LatencyMs": 2.18,
+          "p95LatencyMs": 22.62,
+          "p99LatencyMs": 36.27
+        },
+        {
+          "service": "order-service",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 63,
+          "errorCount": 13,
+          "errorRate": 0.2063,
+          "dependencyErrors": 15,
+          "statusCodes": {
+            "200": 27,
+            "201": 23,
+            "502": 8,
+            "503": 5
+          },
+          "avgLatencyMs": 47.8,
+          "p50LatencyMs": 4.79,
+          "p95LatencyMs": 509.39,
+          "p99LatencyMs": 599.16
+        }
+      ],
+      "resources": [
+        {
+          "container": "aftershock-api-gateway",
+          "service": "api-gateway",
+          "cpuPercent": 0.1,
+          "memoryUsageMb": 34.39,
+          "memoryLimitMb": 256,
+          "memoryPercent": 13.43
+        },
+        {
+          "container": "aftershock-user-service",
+          "service": "user-service",
+          "cpuPercent": 0,
+          "memoryUsageMb": 21.4,
+          "memoryLimitMb": 256,
+          "memoryPercent": 8.36
+        },
+        {
+          "container": "aftershock-order-service",
+          "service": "order-service",
+          "cpuPercent": 12.12,
+          "memoryUsageMb": 36.69,
+          "memoryLimitMb": 256,
+          "memoryPercent": 14.33
+        },
+        {
+          "container": "aftershock-postgres",
+          "service": "postgres",
+          "cpuPercent": 3.55,
+          "memoryUsageMb": 47.57,
+          "memoryLimitMb": 256,
+          "memoryPercent": 18.58
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-21T05:17:04.477Z",
+      "services": [
+        {
+          "service": "api-gateway",
+          "healthy": true,
+          "ready": false,
+          "requestCount": 109,
+          "errorCount": 38,
+          "errorRate": 0.3486,
+          "dependencyErrors": 38,
+          "statusCodes": {
+            "200": 48,
+            "201": 23,
+            "502": 25,
+            "503": 13
+          },
+          "avgLatencyMs": 85.97,
+          "p50LatencyMs": 8.56,
+          "p95LatencyMs": 507.97,
+          "p99LatencyMs": 562.34
+        },
+        {
+          "service": "user-service",
+          "healthy": true,
+          "ready": false,
+          "requestCount": 45,
+          "errorCount": 15,
+          "errorRate": 0.3333,
+          "dependencyErrors": 18,
+          "statusCodes": {
+            "200": 30,
+            "503": 15
+          },
+          "avgLatencyMs": 4.99,
+          "p50LatencyMs": 2.61,
+          "p95LatencyMs": 21.14,
+          "p99LatencyMs": 36.27
+        },
+        {
+          "service": "order-service",
+          "healthy": true,
+          "ready": false,
+          "requestCount": 73,
+          "errorCount": 23,
+          "errorRate": 0.3151,
+          "dependencyErrors": 27,
+          "statusCodes": {
+            "200": 27,
+            "201": 23,
+            "502": 13,
+            "503": 10
+          },
+          "avgLatencyMs": 42.11,
+          "p50LatencyMs": 4.57,
+          "p95LatencyMs": 509.39,
+          "p99LatencyMs": 599.16
+        }
+      ],
+      "resources": [
+        {
+          "container": "aftershock-api-gateway",
+          "service": "api-gateway",
+          "cpuPercent": 0.11,
+          "memoryUsageMb": 34.41,
+          "memoryLimitMb": 256,
+          "memoryPercent": 13.44
+        },
+        {
+          "container": "aftershock-user-service",
+          "service": "user-service",
+          "cpuPercent": 0.01,
+          "memoryUsageMb": 18.16,
+          "memoryLimitMb": 256,
+          "memoryPercent": 7.09
+        },
+        {
+          "container": "aftershock-order-service",
+          "service": "order-service",
+          "cpuPercent": 0.21,
+          "memoryUsageMb": 35.32,
+          "memoryLimitMb": 256,
+          "memoryPercent": 13.8
+        },
+        {
+          "container": "aftershock-postgres",
+          "service": "postgres",
+          "cpuPercent": 0.01,
+          "memoryUsageMb": 38.57,
+          "memoryLimitMb": 256,
+          "memoryPercent": 15.07
+        }
+      ]
+    }
+  ],
+  "workload": {
+    "gatewayUrl": "http://127.0.0.1:4001",
+    "startedAt": "2026-12-21T05:17:02.460Z",
+    "endedAt": "2026-12-21T05:17:02.527Z",
+    "durationMs": 66.76,
+    "totalRequests": 15,
+    "successCount": 0,
+    "failureCount": 15,
+    "errorRate": 1,
+    "statusCodes": {
+      "502": 10,
+      "503": 5
+    },
+    "latencyMs": {
+      "avg": 12.47,
+      "p50": 9.48,
+      "p95": 27.05,
+      "p99": 27.05,
+      "max": 27.05
+    },
+    "createdOrderIds": [],
+    "correlationIds": [
+      "830de675-fd65-487b-8604-5ebf222228a6",
+      "91f6d779-9c77-4db0-ac0a-4b0b624c4af5",
+      "955dc7dc-a63e-4b23-9709-2700e4eeaaf5",
+      "0303de9d-8d76-4620-9378-a63f7ddb8bcb",
+      "8dc02959-92c0-4dfe-91e5-0ed6fac97b76",
+      "e2e1da0a-3f58-4cc3-b9a5-2e82a386b499",
+      "f10dc7b7-0101-467a-b77b-b22939fa0906",
+      "e64e9e10-f929-47ab-a7bd-edf9d7029100",
+      "94de0b8e-7131-456e-8048-d4847dc9d596",
+      "ce195a49-b6af-4486-85b3-cd786c4d1b0e",
+      "4cf7efe0-ced2-4ace-9a67-2014c5b13b71",
+      "e8b70a98-1198-4258-9f8e-cc920344b478",
+      "5e1e9ee8-e769-4329-9cae-dc3433bcd51a",
+      "912f16b6-2d6b-4d4a-a266-5d4ff330b754",
+      "bfdd81b1-7ecb-48f3-a0ab-be671707d27a"
+    ],
+    "sampleFailures": [
+      {
+        "stepIndex": 0,
+        "operation": "get_user",
+        "method": "GET",
+        "path": "/api/users/u-1001",
+        "statusCode": 503,
+        "ok": false,
+        "durationMs": 22.22,
+        "correlationId": "830de675-fd65-487b-8604-5ebf222228a6",
+        "requestId": "332a6672-f4cd-4acb-b246-759cd88487f6"
+      },
+      {
+        "stepIndex": 2,
+        "operation": "get_summary",
+        "method": "GET",
+        "path": "/api/summary/u-1003",
+        "statusCode": 502,
+        "ok": false,
+        "durationMs": 24.66,
+        "correlationId": "91f6d779-9c77-4db0-ac0a-4b0b624c4af5",
+        "requestId": "d8370385-75b0-4de8-ad80-e87bee90d64c"
+      },
+      {
+        "stepIndex": 1,
+        "operation": "create_order",
+        "method": "POST",
+        "path": "/api/orders",
+        "statusCode": 502,
+        "ok": false,
+        "durationMs": 27.05,
+        "correlationId": "955dc7dc-a63e-4b23-9709-2700e4eeaaf5",
+        "requestId": "55ee3876-6795-4426-9b0b-b69a0baa86d0"
+      },
+      {
+        "stepIndex": 3,
+        "operation": "get_user",
+        "method": "GET",
+        "path": "/api/users/u-1004",
+        "statusCode": 503,
+        "ok": false,
+        "durationMs": 8.59,
+        "correlationId": "0303de9d-8d76-4620-9378-a63f7ddb8bcb",
+        "requestId": "15e07121-0e39-426e-9e39-733fce985965"
+      },
+      {
+        "stepIndex": 5,
+        "operation": "get_summary",
+        "method": "GET",
+        "path": "/api/summary/u-1006",
+        "statusCode": 502,
+        "ok": false,
+        "durationMs": 9.48,
+        "correlationId": "8dc02959-92c0-4dfe-91e5-0ed6fac97b76",
+        "requestId": "4e413601-53df-4b68-befb-3414ea2da3ee"
+      },
+      {
+        "stepIndex": 4,
+        "operation": "create_order",
+        "method": "POST",
+        "path": "/api/orders",
+        "statusCode": 502,
+        "ok": false,
+        "durationMs": 13.97,
+        "correlationId": "e2e1da0a-3f58-4cc3-b9a5-2e82a386b499",
+        "requestId": "f901d6ab-6c0e-4697-9dc5-ab3e7fc0814e"
+      },
+      {
+        "stepIndex": 6,
+        "operation": "get_user",
+        "method": "GET",
+        "path": "/api/users/u-1001",
+        "statusCode": 503,
+        "ok": false,
+        "durationMs": 9.69,
+        "correlationId": "f10dc7b7-0101-467a-b77b-b22939fa0906",
+        "requestId": "e8d489af-3057-46f3-b8d4-7c2f45023665"
+      },
+      {
+        "stepIndex": 8,
+        "operation": "get_summary",
+        "method": "GET",
+        "path": "/api/summary/u-1003",
+        "statusCode": 502,
+        "ok": false,
+        "durationMs": 7.55,
+        "correlationId": "e64e9e10-f929-47ab-a7bd-edf9d7029100",
+        "requestId": "b2f0e209-f67d-49fa-88ee-231424692f04"
+      },
+      {
+        "stepIndex": 7,
+        "operation": "create_order",
+        "method": "POST",
+        "path": "/api/orders",
+        "statusCode": 502,
+        "ok": false,
+        "durationMs": 11.02,
+        "correlationId": "94de0b8e-7131-456e-8048-d4847dc9d596",
+        "requestId": "0ea4fea6-eaa2-449d-ae51-c2c8a07b2f8d"
+      },
+      {
+        "stepIndex": 9,
+        "operation": "get_user",
+        "method": "GET",
+        "path": "/api/users/u-1004",
+        "statusCode": 503,
+        "ok": false,
+        "durationMs": 8.21,
+        "correlationId": "ce195a49-b6af-4486-85b3-cd786c4d1b0e",
+        "requestId": "c2ed1fbb-ceea-4e9d-8dd9-549c43a72106"
+      }
+    ]
+  },
+  "dataIntegrity": {
+    "ok": true,
+    "userCount": 6,
+    "orderCount": 168,
+    "orphanedOrders": 0,
+    "invalidAmounts": 0
+  },
+  "recoveryTimeMs": 2011,
+  "autoRecovered": true,
+  "correlatedLogs": [
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.458Z",
+      "level": "warn",
+      "msg": "Postgres idle pool client error",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.459Z",
+      "level": "warn",
+      "msg": "Postgres idle pool client error",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.460Z",
+      "level": "warn",
+      "msg": "Postgres idle pool client error",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.462Z",
+      "level": "warn",
+      "msg": "Postgres idle pool client error",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.463Z",
+      "level": "warn",
+      "msg": "Postgres idle pool client error",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.467Z",
+      "level": "error",
+      "correlationId": "830de675-fd65-487b-8604-5ebf222228a6",
+      "requestId": "332a6672-f4cd-4acb-b246-759cd88487f6",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to get user from postgres",
+      "errorMessage": "read ECONNRESET"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.471Z",
+      "level": "error",
+      "correlationId": "91f6d779-9c77-4db0-ac0a-4b0b624c4af5",
+      "requestId": "d8370385-75b0-4de8-ad80-e87bee90d64c",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to list orders from postgres",
+      "errorMessage": "read ECONNRESET"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.480Z",
+      "level": "info",
+      "correlationId": "830de675-fd65-487b-8604-5ebf222228a6",
+      "requestId": "332a6672-f4cd-4acb-b246-759cd88487f6",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.480Z",
+      "level": "info",
+      "correlationId": "91f6d779-9c77-4db0-ac0a-4b0b624c4af5",
+      "requestId": "d8370385-75b0-4de8-ad80-e87bee90d64c",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.482Z",
+      "level": "info",
+      "correlationId": "830de675-fd65-487b-8604-5ebf222228a6",
+      "requestId": "332a6672-f4cd-4acb-b246-759cd88487f6",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.483Z",
+      "level": "error",
+      "correlationId": "91f6d779-9c77-4db0-ac0a-4b0b624c4af5",
+      "requestId": "d8370385-75b0-4de8-ad80-e87bee90d64c",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to get user from postgres",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.484Z",
+      "level": "info",
+      "correlationId": "91f6d779-9c77-4db0-ac0a-4b0b624c4af5",
+      "requestId": "d8370385-75b0-4de8-ad80-e87bee90d64c",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.484Z",
+      "level": "error",
+      "correlationId": "955dc7dc-a63e-4b23-9709-2700e4eeaaf5",
+      "requestId": "55ee3876-6795-4426-9b0b-b69a0baa86d0",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Credit check DB query failed",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.485Z",
+      "level": "info",
+      "correlationId": "91f6d779-9c77-4db0-ac0a-4b0b624c4af5",
+      "requestId": "d8370385-75b0-4de8-ad80-e87bee90d64c",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.485Z",
+      "level": "info",
+      "correlationId": "955dc7dc-a63e-4b23-9709-2700e4eeaaf5",
+      "requestId": "55ee3876-6795-4426-9b0b-b69a0baa86d0",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.486Z",
+      "level": "info",
+      "correlationId": "955dc7dc-a63e-4b23-9709-2700e4eeaaf5",
+      "requestId": "55ee3876-6795-4426-9b0b-b69a0baa86d0",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.487Z",
+      "level": "info",
+      "correlationId": "955dc7dc-a63e-4b23-9709-2700e4eeaaf5",
+      "requestId": "55ee3876-6795-4426-9b0b-b69a0baa86d0",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.488Z",
+      "level": "error",
+      "correlationId": "0303de9d-8d76-4620-9378-a63f7ddb8bcb",
+      "requestId": "15e07121-0e39-426e-9e39-733fce985965",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to get user from postgres",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.489Z",
+      "level": "info",
+      "correlationId": "0303de9d-8d76-4620-9378-a63f7ddb8bcb",
+      "requestId": "15e07121-0e39-426e-9e39-733fce985965",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.491Z",
+      "level": "info",
+      "correlationId": "0303de9d-8d76-4620-9378-a63f7ddb8bcb",
+      "requestId": "15e07121-0e39-426e-9e39-733fce985965",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.492Z",
+      "level": "error",
+      "correlationId": "8dc02959-92c0-4dfe-91e5-0ed6fac97b76",
+      "requestId": "4e413601-53df-4b68-befb-3414ea2da3ee",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to list orders from postgres",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.492Z",
+      "level": "info",
+      "correlationId": "8dc02959-92c0-4dfe-91e5-0ed6fac97b76",
+      "requestId": "4e413601-53df-4b68-befb-3414ea2da3ee",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.495Z",
+      "level": "error",
+      "correlationId": "8dc02959-92c0-4dfe-91e5-0ed6fac97b76",
+      "requestId": "4e413601-53df-4b68-befb-3414ea2da3ee",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to get user from postgres",
+      "errorMessage": "read ECONNRESET"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.496Z",
+      "level": "info",
+      "correlationId": "8dc02959-92c0-4dfe-91e5-0ed6fac97b76",
+      "requestId": "4e413601-53df-4b68-befb-3414ea2da3ee",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.497Z",
+      "level": "info",
+      "correlationId": "8dc02959-92c0-4dfe-91e5-0ed6fac97b76",
+      "requestId": "4e413601-53df-4b68-befb-3414ea2da3ee",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.497Z",
+      "level": "error",
+      "correlationId": "e2e1da0a-3f58-4cc3-b9a5-2e82a386b499",
+      "requestId": "f901d6ab-6c0e-4697-9dc5-ab3e7fc0814e",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Credit check DB query failed",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.497Z",
+      "level": "info",
+      "correlationId": "e2e1da0a-3f58-4cc3-b9a5-2e82a386b499",
+      "requestId": "f901d6ab-6c0e-4697-9dc5-ab3e7fc0814e",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.498Z",
+      "level": "error",
+      "correlationId": "f10dc7b7-0101-467a-b77b-b22939fa0906",
+      "requestId": "e8d489af-3057-46f3-b8d4-7c2f45023665",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to get user from postgres",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.498Z",
+      "level": "info",
+      "correlationId": "f10dc7b7-0101-467a-b77b-b22939fa0906",
+      "requestId": "e8d489af-3057-46f3-b8d4-7c2f45023665",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.498Z",
+      "level": "info",
+      "correlationId": "e2e1da0a-3f58-4cc3-b9a5-2e82a386b499",
+      "requestId": "f901d6ab-6c0e-4697-9dc5-ab3e7fc0814e",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.499Z",
+      "level": "info",
+      "correlationId": "e2e1da0a-3f58-4cc3-b9a5-2e82a386b499",
+      "requestId": "f901d6ab-6c0e-4697-9dc5-ab3e7fc0814e",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.501Z",
+      "level": "info",
+      "correlationId": "f10dc7b7-0101-467a-b77b-b22939fa0906",
+      "requestId": "e8d489af-3057-46f3-b8d4-7c2f45023665",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.504Z",
+      "level": "error",
+      "correlationId": "e64e9e10-f929-47ab-a7bd-edf9d7029100",
+      "requestId": "b2f0e209-f67d-49fa-88ee-231424692f04",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to list orders from postgres",
+      "errorMessage": "read ECONNRESET"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.504Z",
+      "level": "info",
+      "correlationId": "e64e9e10-f929-47ab-a7bd-edf9d7029100",
+      "requestId": "b2f0e209-f67d-49fa-88ee-231424692f04",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.505Z",
+      "level": "error",
+      "correlationId": "94de0b8e-7131-456e-8048-d4847dc9d596",
+      "requestId": "0ea4fea6-eaa2-449d-ae51-c2c8a07b2f8d",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Credit check DB query failed",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.505Z",
+      "level": "info",
+      "correlationId": "94de0b8e-7131-456e-8048-d4847dc9d596",
+      "requestId": "0ea4fea6-eaa2-449d-ae51-c2c8a07b2f8d",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.505Z",
+      "level": "error",
+      "correlationId": "e64e9e10-f929-47ab-a7bd-edf9d7029100",
+      "requestId": "b2f0e209-f67d-49fa-88ee-231424692f04",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to get user from postgres",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.506Z",
+      "level": "info",
+      "correlationId": "e64e9e10-f929-47ab-a7bd-edf9d7029100",
+      "requestId": "b2f0e209-f67d-49fa-88ee-231424692f04",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.506Z",
+      "level": "info",
+      "correlationId": "e64e9e10-f929-47ab-a7bd-edf9d7029100",
+      "requestId": "b2f0e209-f67d-49fa-88ee-231424692f04",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.506Z",
+      "level": "info",
+      "correlationId": "94de0b8e-7131-456e-8048-d4847dc9d596",
+      "requestId": "0ea4fea6-eaa2-449d-ae51-c2c8a07b2f8d",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.507Z",
+      "level": "error",
+      "correlationId": "ce195a49-b6af-4486-85b3-cd786c4d1b0e",
+      "requestId": "c2ed1fbb-ceea-4e9d-8dd9-549c43a72106",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to get user from postgres",
+      "errorMessage": "read ECONNRESET"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.508Z",
+      "level": "info",
+      "correlationId": "94de0b8e-7131-456e-8048-d4847dc9d596",
+      "requestId": "0ea4fea6-eaa2-449d-ae51-c2c8a07b2f8d",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.508Z",
+      "level": "info",
+      "correlationId": "ce195a49-b6af-4486-85b3-cd786c4d1b0e",
+      "requestId": "c2ed1fbb-ceea-4e9d-8dd9-549c43a72106",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.508Z",
+      "level": "info",
+      "correlationId": "ce195a49-b6af-4486-85b3-cd786c4d1b0e",
+      "requestId": "c2ed1fbb-ceea-4e9d-8dd9-549c43a72106",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.514Z",
+      "level": "error",
+      "correlationId": "e8b70a98-1198-4258-9f8e-cc920344b478",
+      "requestId": "3c71d557-c5f3-4b21-871a-1a400ddd850a",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Credit check DB query failed",
+      "errorMessage": "read ECONNRESET"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.514Z",
+      "level": "error",
+      "correlationId": "4cf7efe0-ced2-4ace-9a67-2014c5b13b71",
+      "requestId": "fb886401-2565-4928-860b-aea707711289",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to list orders from postgres",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.515Z",
+      "level": "info",
+      "correlationId": "e8b70a98-1198-4258-9f8e-cc920344b478",
+      "requestId": "3c71d557-c5f3-4b21-871a-1a400ddd850a",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.515Z",
+      "level": "error",
+      "correlationId": "4cf7efe0-ced2-4ace-9a67-2014c5b13b71",
+      "requestId": "fb886401-2565-4928-860b-aea707711289",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to get user from postgres",
+      "errorMessage": "read ECONNRESET"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.515Z",
+      "level": "info",
+      "correlationId": "4cf7efe0-ced2-4ace-9a67-2014c5b13b71",
+      "requestId": "fb886401-2565-4928-860b-aea707711289",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.515Z",
+      "level": "info",
+      "correlationId": "4cf7efe0-ced2-4ace-9a67-2014c5b13b71",
+      "requestId": "fb886401-2565-4928-860b-aea707711289",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.516Z",
+      "level": "info",
+      "correlationId": "4cf7efe0-ced2-4ace-9a67-2014c5b13b71",
+      "requestId": "fb886401-2565-4928-860b-aea707711289",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.516Z",
+      "level": "error",
+      "correlationId": "5e1e9ee8-e769-4329-9cae-dc3433bcd51a",
+      "requestId": "5754d01a-1adc-434a-819b-596d91ddc6e5",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to get user from postgres",
+      "errorMessage": "Connection terminated unexpectedly"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.516Z",
+      "level": "info",
+      "correlationId": "e8b70a98-1198-4258-9f8e-cc920344b478",
+      "requestId": "3c71d557-c5f3-4b21-871a-1a400ddd850a",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.517Z",
+      "level": "info",
+      "correlationId": "e8b70a98-1198-4258-9f8e-cc920344b478",
+      "requestId": "3c71d557-c5f3-4b21-871a-1a400ddd850a",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.517Z",
+      "level": "info",
+      "correlationId": "5e1e9ee8-e769-4329-9cae-dc3433bcd51a",
+      "requestId": "5754d01a-1adc-434a-819b-596d91ddc6e5",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.518Z",
+      "level": "info",
+      "correlationId": "5e1e9ee8-e769-4329-9cae-dc3433bcd51a",
+      "requestId": "5754d01a-1adc-434a-819b-596d91ddc6e5",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.522Z",
+      "level": "error",
+      "correlationId": "912f16b6-2d6b-4d4a-a266-5d4ff330b754",
+      "requestId": "1f0e74a3-163b-4f78-986c-ce177e81205a",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to list orders from postgres",
+      "errorMessage": "read ECONNRESET"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.523Z",
+      "level": "error",
+      "correlationId": "912f16b6-2d6b-4d4a-a266-5d4ff330b754",
+      "requestId": "1f0e74a3-163b-4f78-986c-ce177e81205a",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Failed to get user from postgres",
+      "errorMessage": "read ECONNRESET"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.523Z",
+      "level": "info",
+      "correlationId": "912f16b6-2d6b-4d4a-a266-5d4ff330b754",
+      "requestId": "1f0e74a3-163b-4f78-986c-ce177e81205a",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.523Z",
+      "level": "info",
+      "correlationId": "912f16b6-2d6b-4d4a-a266-5d4ff330b754",
+      "requestId": "1f0e74a3-163b-4f78-986c-ce177e81205a",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.524Z",
+      "level": "info",
+      "correlationId": "912f16b6-2d6b-4d4a-a266-5d4ff330b754",
+      "requestId": "1f0e74a3-163b-4f78-986c-ce177e81205a",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.524Z",
+      "level": "error",
+      "correlationId": "bfdd81b1-7ecb-48f3-a0ab-be671707d27a",
+      "requestId": "50bbcac2-5aea-4b97-86db-dcbb8eadf4cf",
+      "experimentId": "verify-sequential-chain",
+      "msg": "Credit check DB query failed",
+      "errorMessage": "read ECONNRESET"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-21T05:17:02.524Z",
+      "level": "info",
+      "correlationId": "bfdd81b1-7ecb-48f3-a0ab-be671707d27a",
+      "requestId": "50bbcac2-5aea-4b97-86db-dcbb8eadf4cf",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 503,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-21T05:17:02.525Z",
+      "level": "info",
+      "correlationId": "bfdd81b1-7ecb-48f3-a0ab-be671707d27a",
+      "requestId": "50bbcac2-5aea-4b97-86db-dcbb8eadf4cf",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-21T05:17:02.526Z",
+      "level": "info",
+      "correlationId": "bfdd81b1-7ecb-48f3-a0ab-be671707d27a",
+      "requestId": "50bbcac2-5aea-4b97-86db-dcbb8eadf4cf",
+      "experimentId": "verify-sequential-chain",
+      "statusCode": 502,
+      "msg": "request completed"
+    }
+  ],
+  "evidencePath": "D:\\Projects\\aftershock\\runs\\observations\\verify-sequential-chain.json"
+}

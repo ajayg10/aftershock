@@ -1,0 +1,59 @@
+{
+  "plan": {
+    "experimentId": "verify-sequential-chain",
+    "targetService": "api-gateway",
+    "failureType": "sequential-chain",
+    "intensity": 1,
+    "durationMs": 6000,
+    "hypothesis": "Sequential latency -> DB unavailable chain degrades traffic and rolls back cleanly",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Execute LIFO rollback stack across all chain steps and reset chaos-proxy"
+  },
+  "chainSteps": [
+    {
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "intensity": 300,
+      "durationMs": 2000
+    },
+    {
+      "targetService": "postgres",
+      "failureType": "db-unavailable",
+      "intensity": 1,
+      "durationMs": 2000
+    }
+  ],
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-21T05:17:00.443Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-21T05:17:00.443Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-21T05:17:00.443Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-21T05:17:04.462Z",
+      "event": "rolling_back",
+      "detail": "sequential_chain_completed"
+    },
+    {
+      "timestamp": "2026-12-21T05:17:04.473Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-21T05:17:04.473Z"
+}

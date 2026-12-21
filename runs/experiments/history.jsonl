@@ -2,3 +2,15 @@
 {"timestamp":"2026-12-20T19:20:32.374Z","experimentId":"exp-042461e7","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
 {"timestamp":"2026-12-20T19:21:12.394Z","experimentId":"exp-03885789","state":"INJECTING","detail":"network-jitter on user-service"}
 {"timestamp":"2026-12-20T19:21:18.406Z","experimentId":"exp-03885789","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-21T05:16:14.588Z","experimentId":"verify-db-unavailable","state":"INJECTING","detail":"db-unavailable on postgres"}
+{"timestamp":"2026-12-21T05:16:18.606Z","experimentId":"verify-db-unavailable","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-21T05:16:22.761Z","experimentId":"verify-api-latency","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-21T05:16:27.768Z","experimentId":"verify-api-latency","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-21T05:16:33.550Z","experimentId":"verify-network-jitter","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-21T05:16:38.554Z","experimentId":"verify-network-jitter","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-21T05:16:41.618Z","experimentId":"verify-service-restart","state":"INJECTING","detail":"service-restart on user-service"}
+{"timestamp":"2026-12-21T05:16:49.909Z","experimentId":"verify-service-restart","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-21T05:16:52.394Z","experimentId":"verify-resource-pressure","state":"INJECTING","detail":"resource-pressure on order-service"}
+{"timestamp":"2026-12-21T05:16:56.560Z","experimentId":"verify-resource-pressure","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-21T05:17:00.443Z","experimentId":"verify-sequential-chain","state":"INJECTING","detail":"sequential-chain on api-gateway"}
+{"timestamp":"2026-12-21T05:17:04.473Z","experimentId":"verify-sequential-chain","state":"COMPLETED","detail":"sequential_chain_completed"}

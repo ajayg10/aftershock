@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "verify-resource-pressure",
+    "targetService": "order-service",
+    "failureType": "resource-pressure",
+    "intensity": 50,
+    "durationMs": 4000,
+    "hypothesis": "Bounded 50% CPU/mem pressure remains inside cgroup limits without OOM",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Terminate bounded stress worker in order-service container"
+  },
+  "state": "TIMED_OUT_ROLLBACK",
+  "dryRun": false,
+  "startedAt": "2026-12-21T05:16:52.394Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-21T05:16:52.394Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:52.394Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:56.398Z",
+      "event": "rolling_back",
+      "detail": "timeout_watchdog"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:56.559Z",
+      "event": "rollback_finished",
+      "detail": "state=TIMED_OUT_ROLLBACK, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-21T05:16:56.559Z"
+}

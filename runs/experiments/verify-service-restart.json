@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "verify-service-restart",
+    "targetService": "user-service",
+    "failureType": "service-restart",
+    "intensity": 1,
+    "durationMs": 8000,
+    "hypothesis": "Container restart causes transient outage followed by automated health recovery",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Verify container for user-service is running and passes /health & /ready"
+  },
+  "state": "TIMED_OUT_ROLLBACK",
+  "dryRun": false,
+  "startedAt": "2026-12-21T05:16:41.618Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-21T05:16:41.618Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:41.618Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:49.629Z",
+      "event": "rolling_back",
+      "detail": "timeout_watchdog"
+    },
+    {
+      "timestamp": "2026-12-21T05:16:49.909Z",
+      "event": "rollback_finished",
+      "detail": "state=TIMED_OUT_ROLLBACK, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-21T05:16:49.909Z"
+}

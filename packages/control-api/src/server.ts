@@ -167,6 +167,12 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
     res.status(200).json(sample);
   });
 
+  app.get("/api/logs", async (req: Request, res: Response) => {
+    const limit = Math.min(200, Math.max(10, Number(req.query.limit ?? 80)));
+    const logs = await telemetry.collectRecentLogs(limit);
+    res.status(200).json({ logs });
+  });
+
   app.get("/api/baseline", (_req: Request, res: Response) => {
     const path = join(config.RUNS_DIR, "baseline", "baseline-report.json");
     if (!existsSync(path)) {
