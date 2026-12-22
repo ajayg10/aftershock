@@ -1,11 +1,48 @@
-import type { ExperimentRecord, TelemetrySnapshot } from "../api";
+import { useState } from "react";
+import type {
+  ExperimentRecord,
+  FaultVectorCell,
+  ResilienceReport,
+  TelemetrySnapshot
+} from "../api";
 
 interface Props {
   telemetry: TelemetrySnapshot | null;
   activeExperiment: ExperimentRecord | undefined;
+  resilience: ResilienceReport | null;
 }
 
-export function ServiceTopologyScreen({ telemetry, activeExperiment }: Props) {
+const MATRIX_ROWS: Array<FaultVectorCell["service"]> = [
+  "api-gateway",
+  "user-service",
+  "order-service",
+  "postgres"
+];
+
+const MATRIX_COLS: Array<{ id: FaultVectorCell["failureType"]; label: string }> = [
+  { id: "db-unavailable", label: "DB Down" },
+  { id: "api-latency", label: "Latency" },
+  { id: "network-jitter", label: "Net Jitter" },
+  { id: "service-restart", label: "Restart" },
+  { id: "resource-pressure", label: "CPU/Mem" },
+  { id: "sequential-chain", label: "Seq Chain" }
+];
+
+function cellClasses(status: FaultVectorCell["status"]): string {
+  switch (status) {
+    case "VERIFIED_RESILIENT":
+      return "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:border-emerald-400";
+    case "INCIDENT_DETECTED":
+      return "border-rose-500/50 bg-rose-500/15 text-rose-200 hover:border-rose-400";
+    case "ROLLED_BACK":
+      return "border-amber-500/40 bg-amber-500/15 text-amber-200 hover:border-amber-400";
+    default:
+      return "border-slate-800 bg-slate-900/40 text-slate-500 hover:border-slate-700";
+  }
+}
+
+export function ServiceTopologyScreen({ telemetry, activeExperiment, resilience }: Props) {
+  const [selectedCell, setSelectedCell] = useState<FaultVectorCell | null>(null);
   const byName = new Map((telemetry?.services ?? []).map((s) => [s.service, s]));
   const resourcesByName = new Map((telemetry?.resources ?? []).map((r) => [r.service, r]));
 
@@ -118,6 +155,99 @@ export function ServiceTopologyScreen({ telemetry, activeExperiment }: Props) {
           </div>
         </div>
       </div>
+
+      {resilience && (
+        <div className="rounded-xl border border-slate-800 bg-[#0d131f] p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-100">
+                24-Vector Fault Coverage Matrix
+              </h2>
+              <p className="text-xs text-slate-400">
+                Tested {resilience.scorecard.testedVectors}/{resilience.scorecard.totalVectors}{" "}
+                attack vectors across all 4 services & 6 fault categories (click any cell to inspect
+                evidence)
+              </p>
+            </div>
+            <span className="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-300">
+              SCORE {resilience.scorecard.overallScore}/100 · GRADE {resilience.scorecard.grade}
+            </span>
+          </div>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full border-separate border-spacing-2 text-left font-mono text-xs">
+              <thead>
+                <tr className="text-slate-400">
+                  <th className="py-1 pr-2">Service</th>
+                  {MATRIX_COLS.map((c) => (
+                    <th key={c.id} className="px-2 py-1 text-center">
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {MATRIX_ROWS.map((svc) => (
+                  <tr key={svc}>
+                    <td className="pr-3 font-semibold text-slate-200">{svc}</td>
+                    {MATRIX_COLS.map((col) => {
+                      const cell = resilience.matrix.find(
+                        (m) => m.service === svc && m.failureType === col.id
+                      );
+                      if (!cell) return null;
+                      return (
+                        <td key={col.id}>
+                          <button
+                            onClick={() => setSelectedCell(cell)}
+                            className={`w-full rounded-lg border px-2 py-2 text-center transition ${cellClasses(cell.status)}`}
+                          >
+                            <div className="text-[10px] font-semibold">
+                              {cell.status === "VERIFIED_RESILIENT"
+                                ? "RESILIENT"
+                                : cell.status === "INCIDENT_DETECTED"
+                                  ? "INCIDENT"
+                                  : cell.status === "ROLLED_BACK"
+                                    ? "ROLLED BACK"
+                                    : "UNTESTED"}
+                            </div>
+                            <div className="mt-0.5 text-[10px] opacity-80">
+                              {cell.experimentCount > 0 ? `${cell.experimentCount} runs` : "—"}
+                            </div>
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {selectedCell && (
+            <div className="mt-4 rounded-lg border border-slate-700 bg-slate-900/70 p-4 font-mono text-xs text-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-cyan-300">
+                  {selectedCell.service} × {selectedCell.failureType} ({selectedCell.status})
+                </span>
+                <span className="text-slate-400">
+                  Latest: {selectedCell.latestExperimentId ?? "none"}
+                </span>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div>Runs: {selectedCell.experimentCount}</div>
+                <div>
+                  Avg Error:{" "}
+                  {selectedCell.avgErrorRate !== null
+                    ? `${(selectedCell.avgErrorRate * 100).toFixed(1)}%`
+                    : "N/A"}
+                </div>
+                <div>Max p95: {selectedCell.maxP95LatencyMs ?? "N/A"}ms</div>
+                <div>Avg Recovery: {selectedCell.avgRecoveryTimeMs ?? "N/A"}ms</div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

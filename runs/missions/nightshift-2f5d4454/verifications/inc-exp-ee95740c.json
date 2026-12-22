@@ -1,0 +1,21 @@
+{
+  "taskId": "inc-exp-ee95740c",
+  "testsPassed": false,
+  "testsSummary": "[39m(saved\u001b[33m.\u001b[39mworkload\u001b[33m.\u001b[39mtotalRequests)\u001b[33m.\u001b[39m\u001b[34mtoBe\u001b[39m(\u001b[34m15\u001b[39m)\u001b[33m;\u001b[39m\n    \u001b[90m166| \u001b[39m    \u001b[34mexpect\u001b[39m(comparison\u001b[33m.\u001b[39mfailedRequests)\u001b[33m.\u001b[39m\u001b[34mtoBeGreaterThan\u001b[39m(\u001b[34m0\u001b[39m)\u001b[33m;\u001b[39m\n    \u001b[90m   | \u001b[39m                                      \u001b[31m^\u001b[39m\n    \u001b[90m167| \u001b[39m    expect(comparison.answers.affectedServices).toContain(\"user-servic…\n    \u001b[90m168| \u001b[39m    \u001b[34mexpect\u001b[39m(comparison\u001b[33m.\u001b[39manswers\u001b[33m.\u001b[39mautoRecovered)\u001b[33m.\u001b[39m\u001b[34mtoBe\u001b[39m(\u001b[35mtrue\u001b[39m)\u001b[33m;\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n",
+  "sonarStatus": "ERROR",
+  "sonarNewBugs": 0,
+  "sonarNewVulnerabilities": 0,
+  "beforeErrorRate": 0,
+  "afterErrorRate": 0.1111,
+  "beforeP95LatencyMs": 689.23,
+  "afterP95LatencyMs": 904.67,
+  "beforeFailedRequests": 0,
+  "afterFailedRequests": 2,
+  "recoveryTimeMs": 1087,
+  "verified": false,
+  "rejectionReasons": [
+    "Regression tests or TypeScript build failed",
+    "SonarQube Quality Gate status is ERROR",
+    "Replay error rate worsened (0 -> 0.1111)"
+  ]
+}

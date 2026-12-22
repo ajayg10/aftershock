@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-6e6b4696",
+    "targetService": "user-service",
+    "failureType": "service-restart",
+    "intensity": 1,
+    "durationMs": 10000,
+    "hypothesis": "Restarting user-service will trigger temporary dependency unavailability handled gracefully by retry mechanisms or circuit breakers in the API Gateway and order-service, with full auto-recovery within 15 seconds.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Verify container for user-service is running and passes /health & /ready"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T10:35:07.890Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T10:35:07.890Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T10:35:07.890Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T10:35:15.734Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T10:35:16.063Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T10:35:16.063Z"
+}

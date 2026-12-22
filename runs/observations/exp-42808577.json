@@ -1,0 +1,729 @@
+{
+  "experimentId": "exp-42808577",
+  "collectedAt": "2026-12-22T10:08:30.879Z",
+  "windowStart": "2026-12-22T10:08:23.702Z",
+  "windowEnd": "2026-12-22T10:08:30.879Z",
+  "experimentState": "COMPLETED",
+  "samples": [
+    {
+      "timestamp": "2026-12-22T10:08:25.367Z",
+      "services": [
+        {
+          "service": "api-gateway",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 37,
+          "errorCount": 0,
+          "errorRate": 0,
+          "dependencyErrors": 0,
+          "statusCodes": {
+            "200": 25,
+            "201": 12
+          },
+          "avgLatencyMs": 141.59,
+          "p50LatencyMs": 31.53,
+          "p95LatencyMs": 433.23,
+          "p99LatencyMs": 435.84
+        },
+        {
+          "service": "user-service",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 37,
+          "errorCount": 0,
+          "errorRate": 0,
+          "dependencyErrors": 0,
+          "statusCodes": {
+            "200": 37
+          },
+          "avgLatencyMs": 2,
+          "p50LatencyMs": 1.89,
+          "p95LatencyMs": 3.22,
+          "p99LatencyMs": 4.2
+        },
+        {
+          "service": "order-service",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 25,
+          "errorCount": 0,
+          "errorRate": 0,
+          "dependencyErrors": 0,
+          "statusCodes": {
+            "200": 13,
+            "201": 12
+          },
+          "avgLatencyMs": 58.49,
+          "p50LatencyMs": 3.98,
+          "p95LatencyMs": 228.69,
+          "p99LatencyMs": 231.65
+        }
+      ],
+      "resources": [
+        {
+          "container": "aftershock-api-gateway",
+          "service": "api-gateway",
+          "cpuPercent": 14.19,
+          "memoryUsageMb": 32.81,
+          "memoryLimitMb": 256,
+          "memoryPercent": 12.82
+        },
+        {
+          "container": "aftershock-user-service",
+          "service": "user-service",
+          "cpuPercent": 10.22,
+          "memoryUsageMb": 40.48,
+          "memoryLimitMb": 256,
+          "memoryPercent": 15.81
+        },
+        {
+          "container": "aftershock-order-service",
+          "service": "order-service",
+          "cpuPercent": 5.45,
+          "memoryUsageMb": 36.84,
+          "memoryLimitMb": 256,
+          "memoryPercent": 14.39
+        },
+        {
+          "container": "aftershock-postgres",
+          "service": "postgres",
+          "cpuPercent": 0,
+          "memoryUsageMb": 40.31,
+          "memoryLimitMb": 256,
+          "memoryPercent": 15.75
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:08:29.030Z",
+      "services": [
+        {
+          "service": "api-gateway",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 55,
+          "errorCount": 0,
+          "errorRate": 0,
+          "dependencyErrors": 0,
+          "statusCodes": {
+            "200": 37,
+            "201": 18
+          },
+          "avgLatencyMs": 189.28,
+          "p50LatencyMs": 205.07,
+          "p95LatencyMs": 433.23,
+          "p99LatencyMs": 499.76
+        },
+        {
+          "service": "user-service",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 55,
+          "errorCount": 0,
+          "errorRate": 0,
+          "dependencyErrors": 0,
+          "statusCodes": {
+            "200": 55
+          },
+          "avgLatencyMs": 1.94,
+          "p50LatencyMs": 1.84,
+          "p95LatencyMs": 3.22,
+          "p99LatencyMs": 6.37
+        },
+        {
+          "service": "order-service",
+          "healthy": true,
+          "ready": true,
+          "requestCount": 37,
+          "errorCount": 0,
+          "errorRate": 0,
+          "dependencyErrors": 0,
+          "statusCodes": {
+            "200": 19,
+            "201": 18
+          },
+          "avgLatencyMs": 76.34,
+          "p50LatencyMs": 5.58,
+          "p95LatencyMs": 231.65,
+          "p99LatencyMs": 294.54
+        }
+      ],
+      "resources": [
+        {
+          "container": "aftershock-api-gateway",
+          "service": "api-gateway",
+          "cpuPercent": 0.44,
+          "memoryUsageMb": 32.83,
+          "memoryLimitMb": 256,
+          "memoryPercent": 12.83
+        },
+        {
+          "container": "aftershock-user-service",
+          "service": "user-service",
+          "cpuPercent": 18.11,
+          "memoryUsageMb": 28.87,
+          "memoryLimitMb": 256,
+          "memoryPercent": 11.28
+        },
+        {
+          "container": "aftershock-order-service",
+          "service": "order-service",
+          "cpuPercent": 19.02,
+          "memoryUsageMb": 34.14,
+          "memoryLimitMb": 256,
+          "memoryPercent": 13.34
+        },
+        {
+          "container": "aftershock-postgres",
+          "service": "postgres",
+          "cpuPercent": 5.63,
+          "memoryUsageMb": 39.44,
+          "memoryLimitMb": 256,
+          "memoryPercent": 15.41
+        }
+      ]
+    }
+  ],
+  "workload": {
+    "gatewayUrl": "http://127.0.0.1:4001",
+    "startedAt": "2026-12-22T10:08:25.367Z",
+    "endedAt": "2026-12-22T10:08:27.137Z",
+    "durationMs": 1770.33,
+    "totalRequests": 18,
+    "successCount": 18,
+    "failureCount": 0,
+    "errorRate": 0,
+    "statusCodes": {
+      "200": 12,
+      "201": 6
+    },
+    "latencyMs": {
+      "avg": 263.8,
+      "p50": 189.09,
+      "p95": 458.99,
+      "p99": 458.99,
+      "max": 458.99
+    },
+    "createdOrderIds": [
+      "ord-f1300610",
+      "ord-2df182dd",
+      "ord-7b0c2cf8",
+      "ord-d01fbeae",
+      "ord-491606aa",
+      "ord-30200581"
+    ],
+    "correlationIds": [
+      "ae194b98-b2b7-4716-8c03-8b605a71dca0",
+      "ae9bb495-b1e4-4a71-aee9-b40564e87105",
+      "b12507f0-d453-4eef-bf48-5288b61878de",
+      "922cc4ae-e2cb-4135-a564-80079500517d",
+      "e87b3359-e6d9-43c5-a74c-27ab01553b92",
+      "65009632-7bab-42a0-87b2-ed9bf631661c",
+      "ceb1cab0-d33b-4445-a169-463c8f60554a",
+      "f71121d1-2672-49c1-b6fe-7a19dd80535b",
+      "7452bd4a-49c0-4179-b3ce-6973b6a5514e",
+      "7d2b0ae2-db2b-4452-b03f-c4f59fb64bb9",
+      "018ec388-964f-49f1-91e4-303b69e8b493",
+      "ae5914a0-bfee-4e80-9b78-349b302e328e",
+      "fff782de-d45c-41cf-97a7-1181c433f67b",
+      "770c21b5-2568-4071-b406-e840df24acec",
+      "0aada144-8dd4-48ea-b1af-4f5f37a95758",
+      "86e2e5df-cd6d-4c85-a2ca-8b391fe9930a",
+      "e3becd5d-ee1c-4626-8d4f-f7415c4214ef",
+      "47cd336a-b73b-4d53-ac63-6309abdf83bc"
+    ],
+    "sampleFailures": []
+  },
+  "dataIntegrity": {
+    "ok": true,
+    "userCount": 6,
+    "orderCount": 578,
+    "orphanedOrders": 0,
+    "invalidAmounts": 0
+  },
+  "recoveryTimeMs": 1570,
+  "autoRecovered": true,
+  "correlatedLogs": [
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.071Z",
+      "level": "info",
+      "correlationId": "ae194b98-b2b7-4716-8c03-8b605a71dca0",
+      "requestId": "f068bd63-91dd-4285-b8d9-6c514736d779",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.131Z",
+      "level": "info",
+      "correlationId": "ae194b98-b2b7-4716-8c03-8b605a71dca0",
+      "requestId": "f068bd63-91dd-4285-b8d9-6c514736d779",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:25.141Z",
+      "level": "info",
+      "correlationId": "ae9bb495-b1e4-4a71-aee9-b40564e87105",
+      "requestId": "2624aa21-4c7b-4ff4-8549-7092525016dd",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.147Z",
+      "level": "info",
+      "correlationId": "ae9bb495-b1e4-4a71-aee9-b40564e87105",
+      "requestId": "2624aa21-4c7b-4ff4-8549-7092525016dd",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.148Z",
+      "level": "info",
+      "correlationId": "ae9bb495-b1e4-4a71-aee9-b40564e87105",
+      "requestId": "2624aa21-4c7b-4ff4-8549-7092525016dd",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.337Z",
+      "level": "info",
+      "correlationId": "b12507f0-d453-4eef-bf48-5288b61878de",
+      "requestId": "57813309-99f0-472f-8f80-afc9b3711125",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.338Z",
+      "level": "info",
+      "correlationId": "922cc4ae-e2cb-4135-a564-80079500517d",
+      "requestId": "613e6ca8-a45c-41a3-907c-c66e4ccbc3da",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.339Z",
+      "level": "info",
+      "correlationId": "b12507f0-d453-4eef-bf48-5288b61878de",
+      "requestId": "57813309-99f0-472f-8f80-afc9b3711125",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:25.363Z",
+      "level": "info",
+      "correlationId": "922cc4ae-e2cb-4135-a564-80079500517d",
+      "requestId": "613e6ca8-a45c-41a3-907c-c66e4ccbc3da",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.365Z",
+      "level": "info",
+      "correlationId": "922cc4ae-e2cb-4135-a564-80079500517d",
+      "requestId": "613e6ca8-a45c-41a3-907c-c66e4ccbc3da",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.546Z",
+      "level": "info",
+      "correlationId": "e87b3359-e6d9-43c5-a74c-27ab01553b92",
+      "requestId": "a1e3e2c0-416a-4b07-bb79-51c17a29d65c",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:25.546Z",
+      "level": "info",
+      "correlationId": "e87b3359-e6d9-43c5-a74c-27ab01553b92",
+      "requestId": "a1e3e2c0-416a-4b07-bb79-51c17a29d65c",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.548Z",
+      "level": "info",
+      "correlationId": "e87b3359-e6d9-43c5-a74c-27ab01553b92",
+      "requestId": "a1e3e2c0-416a-4b07-bb79-51c17a29d65c",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.557Z",
+      "level": "info",
+      "correlationId": "65009632-7bab-42a0-87b2-ed9bf631661c",
+      "requestId": "b18552b7-c4f1-4a07-abbe-0e70189d67f8",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:25.562Z",
+      "level": "info",
+      "correlationId": "65009632-7bab-42a0-87b2-ed9bf631661c",
+      "requestId": "b18552b7-c4f1-4a07-abbe-0e70189d67f8",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.563Z",
+      "level": "info",
+      "correlationId": "65009632-7bab-42a0-87b2-ed9bf631661c",
+      "requestId": "b18552b7-c4f1-4a07-abbe-0e70189d67f8",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.570Z",
+      "level": "info",
+      "correlationId": "ceb1cab0-d33b-4445-a169-463c8f60554a",
+      "requestId": "d74903d3-c772-430c-8862-bfbcf5cf5569",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.571Z",
+      "level": "info",
+      "correlationId": "ceb1cab0-d33b-4445-a169-463c8f60554a",
+      "requestId": "d74903d3-c772-430c-8862-bfbcf5cf5569",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.768Z",
+      "level": "info",
+      "correlationId": "f71121d1-2672-49c1-b6fe-7a19dd80535b",
+      "requestId": "734d2ea7-877e-4779-9c77-15a08146f041",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:25.768Z",
+      "level": "info",
+      "correlationId": "f71121d1-2672-49c1-b6fe-7a19dd80535b",
+      "requestId": "734d2ea7-877e-4779-9c77-15a08146f041",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.770Z",
+      "level": "info",
+      "correlationId": "f71121d1-2672-49c1-b6fe-7a19dd80535b",
+      "requestId": "734d2ea7-877e-4779-9c77-15a08146f041",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.776Z",
+      "level": "info",
+      "correlationId": "7452bd4a-49c0-4179-b3ce-6973b6a5514e",
+      "requestId": "beadfeb1-d520-468f-a711-8f620a5a1044",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.778Z",
+      "level": "info",
+      "correlationId": "7452bd4a-49c0-4179-b3ce-6973b6a5514e",
+      "requestId": "beadfeb1-d520-468f-a711-8f620a5a1044",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.957Z",
+      "level": "info",
+      "correlationId": "7d2b0ae2-db2b-4452-b03f-c4f59fb64bb9",
+      "requestId": "573509f2-58bc-4f89-8d55-0e4f6eed2e0f",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:25.976Z",
+      "level": "info",
+      "correlationId": "7d2b0ae2-db2b-4452-b03f-c4f59fb64bb9",
+      "requestId": "573509f2-58bc-4f89-8d55-0e4f6eed2e0f",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.978Z",
+      "level": "info",
+      "correlationId": "7d2b0ae2-db2b-4452-b03f-c4f59fb64bb9",
+      "requestId": "573509f2-58bc-4f89-8d55-0e4f6eed2e0f",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:25.984Z",
+      "level": "info",
+      "correlationId": "018ec388-964f-49f1-91e4-303b69e8b493",
+      "requestId": "a23c5ba7-cf59-4caa-b1eb-4922a7b80234",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:25.984Z",
+      "level": "info",
+      "correlationId": "018ec388-964f-49f1-91e4-303b69e8b493",
+      "requestId": "a23c5ba7-cf59-4caa-b1eb-4922a7b80234",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:25.985Z",
+      "level": "info",
+      "correlationId": "018ec388-964f-49f1-91e4-303b69e8b493",
+      "requestId": "a23c5ba7-cf59-4caa-b1eb-4922a7b80234",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:26.179Z",
+      "level": "info",
+      "correlationId": "fff782de-d45c-41cf-97a7-1181c433f67b",
+      "requestId": "64cd1338-cfc7-4b75-802a-9af154726359",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:26.181Z",
+      "level": "info",
+      "correlationId": "ae5914a0-bfee-4e80-9b78-349b302e328e",
+      "requestId": "63fc05ca-5269-4236-93dd-13f903c46298",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:26.183Z",
+      "level": "info",
+      "correlationId": "ae5914a0-bfee-4e80-9b78-349b302e328e",
+      "requestId": "63fc05ca-5269-4236-93dd-13f903c46298",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:26.184Z",
+      "level": "info",
+      "correlationId": "fff782de-d45c-41cf-97a7-1181c433f67b",
+      "requestId": "64cd1338-cfc7-4b75-802a-9af154726359",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:26.185Z",
+      "level": "info",
+      "correlationId": "fff782de-d45c-41cf-97a7-1181c433f67b",
+      "requestId": "64cd1338-cfc7-4b75-802a-9af154726359",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:26.389Z",
+      "level": "info",
+      "correlationId": "770c21b5-2568-4071-b406-e840df24acec",
+      "requestId": "4957e75e-6a47-4621-819c-2527887a1c0d",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:26.389Z",
+      "level": "info",
+      "correlationId": "770c21b5-2568-4071-b406-e840df24acec",
+      "requestId": "4957e75e-6a47-4621-819c-2527887a1c0d",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:26.390Z",
+      "level": "info",
+      "correlationId": "0aada144-8dd4-48ea-b1af-4f5f37a95758",
+      "requestId": "6f766d14-395c-45a8-b996-8966b0a8557d",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:26.391Z",
+      "level": "info",
+      "correlationId": "770c21b5-2568-4071-b406-e840df24acec",
+      "requestId": "4957e75e-6a47-4621-819c-2527887a1c0d",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:26.392Z",
+      "level": "info",
+      "correlationId": "0aada144-8dd4-48ea-b1af-4f5f37a95758",
+      "requestId": "6f766d14-395c-45a8-b996-8966b0a8557d",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:26.392Z",
+      "level": "info",
+      "correlationId": "86e2e5df-cd6d-4c85-a2ca-8b391fe9930a",
+      "requestId": "1fe6f99c-ff5f-4913-87f9-1ef983f47dff",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:26.396Z",
+      "level": "info",
+      "correlationId": "86e2e5df-cd6d-4c85-a2ca-8b391fe9930a",
+      "requestId": "1fe6f99c-ff5f-4913-87f9-1ef983f47dff",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:26.397Z",
+      "level": "info",
+      "correlationId": "86e2e5df-cd6d-4c85-a2ca-8b391fe9930a",
+      "requestId": "1fe6f99c-ff5f-4913-87f9-1ef983f47dff",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:26.600Z",
+      "level": "info",
+      "correlationId": "e3becd5d-ee1c-4626-8d4f-f7415c4214ef",
+      "requestId": "10340095-1529-4780-b5d0-dd71cd5fca2a",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:26.601Z",
+      "level": "info",
+      "correlationId": "e3becd5d-ee1c-4626-8d4f-f7415c4214ef",
+      "requestId": "10340095-1529-4780-b5d0-dd71cd5fca2a",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:26.602Z",
+      "level": "info",
+      "correlationId": "e3becd5d-ee1c-4626-8d4f-f7415c4214ef",
+      "requestId": "10340095-1529-4780-b5d0-dd71cd5fca2a",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "user-service",
+      "timestamp": "2026-12-22T10:08:26.801Z",
+      "level": "info",
+      "correlationId": "47cd336a-b73b-4d53-ac63-6309abdf83bc",
+      "requestId": "43be021c-e329-4440-9a86-b152a8710917",
+      "experimentId": "exp-42808577",
+      "statusCode": 200,
+      "msg": "request completed"
+    },
+    {
+      "service": "order-service",
+      "timestamp": "2026-12-22T10:08:26.805Z",
+      "level": "info",
+      "correlationId": "47cd336a-b73b-4d53-ac63-6309abdf83bc",
+      "requestId": "43be021c-e329-4440-9a86-b152a8710917",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    },
+    {
+      "service": "api-gateway",
+      "timestamp": "2026-12-22T10:08:26.807Z",
+      "level": "info",
+      "correlationId": "47cd336a-b73b-4d53-ac63-6309abdf83bc",
+      "requestId": "43be021c-e329-4440-9a86-b152a8710917",
+      "experimentId": "exp-42808577",
+      "statusCode": 201,
+      "msg": "request completed"
+    }
+  ],
+  "evidencePath": "D:\\Projects\\aftershock\\runs\\observations\\exp-42808577.json"
+}

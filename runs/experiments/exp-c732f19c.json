@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-c732f19c",
+    "targetService": "api-gateway",
+    "failureType": "api-latency",
+    "intensity": 250,
+    "durationMs": 20000,
+    "hypothesis": "Introducing 250ms of additional latency directly to api-gateway will gracefully stretch edge request latency and test gateway timeout thresholds without cascading failures, unhandled exceptions, or data corruption across connected downstream services, followed by a clean automated rollback and recovery.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove api-gateway fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T09:34:39.422Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T09:34:39.422Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T09:34:39.422Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T09:34:47.110Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T09:34:47.120Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T09:34:47.120Z"
+}

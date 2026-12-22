@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-1541ca01",
+    "targetService": "user-service",
+    "failureType": "network-jitter",
+    "intensity": 0.3,
+    "durationMs": 15000,
+    "hypothesis": "Injecting 30% network jitter into user-service will induce minor intermittent latency variations on user lookups without triggering cascading failures in api-gateway or order-service.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove user-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T09:42:11.479Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T09:42:11.479Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T09:42:11.479Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T09:42:16.596Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T09:42:16.605Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T09:42:16.605Z"
+}

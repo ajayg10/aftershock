@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-07ce11b8",
+    "targetService": "postgres",
+    "failureType": "db-unavailable",
+    "intensity": 1,
+    "durationMs": 15000,
+    "hypothesis": "Injecting database unavailability to postgres will cause downstream order-service and user-service transactions to return controlled errors without destabilizing the container ecosystem, and recovery will restore full health upon completion.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove postgres fault rule via chaos-proxy /_chaos/reset and verify /ready"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T09:51:53.183Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T09:51:53.183Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T09:51:53.183Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T09:51:59.123Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T09:51:59.130Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T09:51:59.130Z"
+}

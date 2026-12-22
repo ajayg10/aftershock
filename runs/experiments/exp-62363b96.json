@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-62363b96",
+    "targetService": "order-service",
+    "failureType": "network-jitter",
+    "intensity": 0.3,
+    "durationMs": 15000,
+    "hypothesis": "Introducing network jitter (intensity 0.3) to order-service will test transient communication resilience between API Gateway and Order Service under fluctuating network conditions, maintaining graceful degradation and recovering cleanly upon experiment completion.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove order-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T11:06:12.560Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T11:06:12.560Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T11:06:12.560Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T11:06:18.372Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T11:06:18.380Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T11:06:18.380Z"
+}

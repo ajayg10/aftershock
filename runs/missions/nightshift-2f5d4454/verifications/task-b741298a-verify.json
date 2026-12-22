@@ -1,0 +1,17 @@
+{
+  "taskId": "task-b741298a-verify",
+  "testsPassed": true,
+  "testsSummary": "ex.js:356:13\u001b[90m)\u001b[39m\n    at \u001b[90mD:\\Projects\\aftershock\\\u001b[39mnode_modules\\\u001b[4mrouter\u001b[24m\\index.js:311:9\n    at processParams \u001b[90m(D:\\Projects\\aftershock\\\u001b[39mnode_modules\\\u001b[4mrouter\u001b[24m\\index.js:619:12\u001b[90m)\u001b[39m\n    at next \u001b[90m(D:\\Projects\\aftershock\\\u001b[39mnode_modules\\\u001b[4mrouter\u001b[24m\\index.js:305:5\u001b[90m)\u001b[39m\n    at router.handle \u001b[90m(D:\\Projects\\aftershock\\\u001b[39mnode_modules\\\u001b[4mrouter\u001b[24m\\index.js:187:3\u001b[90m)\u001b[39m\n\n(node:20648) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "sonarStatus": "OK",
+  "sonarNewBugs": 0,
+  "sonarNewVulnerabilities": 0,
+  "beforeErrorRate": 0,
+  "afterErrorRate": 0,
+  "beforeP95LatencyMs": 258.76,
+  "afterP95LatencyMs": 247.95,
+  "beforeFailedRequests": 0,
+  "afterFailedRequests": 0,
+  "recoveryTimeMs": 1614,
+  "verified": true,
+  "rejectionReasons": []
+}

@@ -1,6 +1,9 @@
 import { createServer } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
 import { createChaosProxy } from "../chaos-proxy.js";
+import { createApiGateway } from "../api-gateway.js";
+import { createOrderService } from "../order-service.js";
+import { createUserService } from "../user-service.js";
 import { MetricsTracker, percentile } from "../service-kit.js";
 
 const cleanups: Array<() => Promise<void>> = [];
@@ -140,5 +143,28 @@ describe("demo-app service-kit & chaos-proxy", () => {
     });
     const unavailRes = await fetch(`http://127.0.0.1:${userProxyPort}/users`);
     expect(unavailRes.status).toBe(503);
+  });
+
+  it("boots user-service, order-service, and api-gateway in-process with health and metrics", async () => {
+    const usr = await createUserService({ port: 0 }).start(0);
+    cleanups.push(usr.close);
+    const ord = await createOrderService({
+      port: 0,
+      userServiceUrl: `http://127.0.0.1:${usr.port}`
+    }).start(0);
+    cleanups.push(ord.close);
+    const gw = await createApiGateway({
+      port: 0,
+      userServiceUrl: `http://127.0.0.1:${usr.port}`,
+      orderServiceUrl: `http://127.0.0.1:${ord.port}`
+    }).start(0);
+    cleanups.push(gw.close);
+
+    for (const port of [usr.port, ord.port, gw.port]) {
+      const h = await fetch(`http://127.0.0.1:${port}/health`);
+      expect(h.status).toBe(200);
+      const m = await fetch(`http://127.0.0.1:${port}/metrics`);
+      expect(m.status).toBe(200);
+    }
   });
 });

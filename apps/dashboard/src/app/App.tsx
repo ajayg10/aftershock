@@ -16,6 +16,7 @@ import {
   type MissionDetails,
   type MissionSummary,
   type ReadinessResponse,
+  type ResilienceReport,
   type ScreenId,
   type SonarStatusResponse,
   type TelemetrySnapshot
@@ -51,24 +52,27 @@ export function App() {
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
   const [missionDetails, setMissionDetails] = useState<MissionDetails | null>(null);
   const [sonarStatus, setSonarStatus] = useState<SonarStatusResponse | null>(null);
+  const [resilience, setResilience] = useState<ResilienceReport | null>(null);
   const [liveLogs, setLiveLogs] = useState<LiveLogEntry[]>([]);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
 
   const refreshAll = useCallback(async () => {
     try {
-      const [r, exp, m, sonar, logsRes] = await Promise.all([
+      const [r, exp, m, sonar, logsRes, resReport] = await Promise.all([
         api.getReady(),
         api.getExperiments(),
         api.getMissions(),
         api.getSonarStatus(),
-        api.getLogs(60)
+        api.getLogs(60),
+        api.getResilience()
       ]);
       setReady(r);
       setExperiments(exp.experiments);
       setActiveExperimentId(exp.activeExperimentId);
       setMissions(m.missions);
       setSonarStatus(sonar);
+      setResilience(resReport);
       setLiveLogs(logsRes.logs);
       setSelectedMissionId((prev) => prev ?? m.missions[0]?.missionId ?? null);
       setBannerError(null);
@@ -175,6 +179,12 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-3">
+            {resilience && (
+              <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs text-emerald-300">
+                RESILIENCE {resilience.scorecard.overallScore}/100 · GRADE{" "}
+                {resilience.scorecard.grade}
+              </span>
+            )}
             <span className="rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1 font-mono text-xs text-slate-300">
               {ready?.dryRunMode ? "DRY-RUN" : "ARMED"} · {ready?.environment ?? "isolated-docker"}
             </span>
@@ -226,6 +236,7 @@ export function App() {
             activeExperiment={activeExperiment}
             selectedMission={selectedMission}
             missionDetails={missionDetails}
+            resilience={resilience}
             onStartMission={() => void handleStartMission()}
             onRunBaseline={() => void handleRunBaseline()}
             onEmergencyStop={() => void handleEmergencyStop()}
@@ -234,7 +245,11 @@ export function App() {
           />
         )}
         {screen === "topology" && (
-          <ServiceTopologyScreen telemetry={telemetry} activeExperiment={activeExperiment} />
+          <ServiceTopologyScreen
+            telemetry={telemetry}
+            activeExperiment={activeExperiment}
+            resilience={resilience}
+          />
         )}
         {screen === "experiments" && (
           <ExperimentLabScreen

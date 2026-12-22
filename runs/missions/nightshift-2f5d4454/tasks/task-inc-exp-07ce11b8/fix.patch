@@ -1,0 +1,649 @@
+diff --git a/packages/demo-app/src/api-gateway.ts b/packages/demo-app/src/api-gateway.ts
+index c9d567b..b0b5cc5 100644
+--- a/packages/demo-app/src/api-gateway.ts
++++ b/packages/demo-app/src/api-gateway.ts
+@@ -1,7 +1,13 @@
+ import { fileURLToPath } from "node:url";
+ import { resolve } from "node:path";
+ import type { Request, Response } from "express";
+-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
++import {
++  createServiceApp,
++  fetchWithCorrelation,
++  fetchWithResilience,
++  CircuitBreaker,
++  type RequestWithContext
++} from "./service-kit.js";
+ 
+ export function createApiGateway(options?: {
+   userServiceUrl?: string;
+@@ -32,21 +38,29 @@ export function createApiGateway(options?: {
+     };
+   });
+ 
++  const userCB = new CircuitBreaker(5, 10000);
++  const orderCB = new CircuitBreaker(5, 10000);
++
+   async function forwardJson(
+     req: RequestWithContext,
+     res: Response,
+     targetUrl: string,
+     init?: RequestInit & { timeoutMs?: number }
+   ): Promise<void> {
++    const cb = targetUrl.startsWith(userServiceUrl) ? userCB : orderCB;
+     try {
+-      const upstream = await fetchWithCorrelation(targetUrl, req.correlation, {
+-        timeoutMs: 2000,
+-        ...init
++      const upstream = await cb.execute(async () => {
++        const response = await fetchWithResilience(targetUrl, req.correlation, {
++          timeoutMs: 2000,
++          ...init
++        });
++        if (response.status >= 500) {
++          throw new Error(`Upstream returned ${response.status}`);
++        }
++        return response;
+       });
++
+       const text = await upstream.text();
+-      if (upstream.status >= 500) {
+-        metrics.recordDependencyError();
+-      }
+       res.status(upstream.status);
+       try {
+         res.json(JSON.parse(text));
+@@ -56,8 +70,9 @@ export function createApiGateway(options?: {
+     } catch (error) {
+       metrics.recordDependencyError();
+       req.log.error({ err: error, targetUrl }, "Gateway upstream request failed");
+-      res.status(504).json({
+-        error: "Gateway upstream timeout or connection error",
++      const isCBOpen = error instanceof Error && error.message === "Circuit breaker is OPEN";
++      res.status(isCBOpen ? 503 : 504).json({
++        error: isCBOpen ? "Service temporarily unavailable (circuit breaker)" : "Gateway upstream failure",
+         targetUrl,
+         correlationId: req.correlation.correlationId
+       });
+@@ -102,12 +117,22 @@ export function createApiGateway(options?: {
+     const userId = encodeURIComponent(String(req.params.userId ?? ""));
+     try {
+       const [userRes, ordersRes] = await Promise.all([
+-        fetchWithCorrelation(`${userServiceUrl}/users/${userId}`, r.correlation, {
+-          timeoutMs: 2000
+-        }),
+-        fetchWithCorrelation(`${orderServiceUrl}/orders?userId=${userId}`, r.correlation, {
+-          timeoutMs: 2000
+-        })
++        userCB.execute(() =>
++          fetchWithResilience(`${userServiceUrl}/users/${userId}`, r.correlation, {
++            timeoutMs: 2000
++          }).then((res) => {
++            if (res.status >= 500) throw new Error(`User service ${res.status}`);
++            return res;
++          })
++        ),
++        orderCB.execute(() =>
++          fetchWithResilience(`${orderServiceUrl}/orders?userId=${userId}`, r.correlation, {
++            timeoutMs: 2000
++          }).then((res) => {
++            if (res.status >= 500) throw new Error(`Order service ${res.status}`);
++            return res;
++          })
++        )
+       ]);
+       if (!userRes.ok || !ordersRes.ok) {
+         metrics.recordDependencyError();
+@@ -127,7 +152,10 @@ export function createApiGateway(options?: {
+     } catch (error) {
+       metrics.recordDependencyError();
+       r.log.error({ err: error, userId }, "Summary aggregation failed");
+-      res.status(504).json({ error: "Summary aggregation timed out" });
++      const isCBOpen = error instanceof Error && error.message === "Circuit breaker is OPEN";
++      res.status(isCBOpen ? 503 : 504).json({
++        error: isCBOpen ? "Service temporarily unavailable (circuit breaker)" : "Summary aggregation failed"
++      });
+     }
+   });
+ 
+diff --git a/packages/demo-app/src/order-service.ts b/packages/demo-app/src/order-service.ts
+index b38a9f5..2071933 100644
+--- a/packages/demo-app/src/order-service.ts
++++ b/packages/demo-app/src/order-service.ts
+@@ -3,7 +3,13 @@ import { fileURLToPath } from "node:url";
+ import { resolve } from "node:path";
+ import type { Request, Response } from "express";
+ import pg from "pg";
+-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
++import {
++  createServiceApp,
++  fetchWithResilience,
++  CircuitBreaker,
++  withRetry,
++  type RequestWithContext
++} from "./service-kit.js";
+ 
+ const { Pool } = pg;
+ 
+@@ -33,6 +39,8 @@ export function createOrderService(options?: {
+     idleTimeoutMillis: 10_000
+   });
+ 
++  const userServiceBreaker = new CircuitBreaker(3, 5000);
++
+   const { app, logger, metrics } = createServiceApp("order-service", async () => {
+     let dbOk = false;
+     let userOk = false;
+@@ -63,14 +71,16 @@ export function createOrderService(options?: {
+     const r = req as RequestWithContext;
+     const userId = typeof req.query.userId === "string" ? req.query.userId : undefined;
+     try {
+-      const result = userId
+-        ? await pool.query(
+-            "SELECT id, user_id, sku, quantity, total_cents, status, correlation_id, created_at FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100",
+-            [userId]
+-          )
+-        : await pool.query(
+-            "SELECT id, user_id, sku, quantity, total_cents, status, correlation_id, created_at FROM orders ORDER BY created_at DESC LIMIT 100"
+-          );
++      const result = await withRetry(() =>
++        userId
++          ? pool.query(
++              "SELECT id, user_id, sku, quantity, total_cents, status, correlation_id, created_at FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100",
++              [userId]
++            )
++          : pool.query(
++              "SELECT id, user_id, sku, quantity, total_cents, status, correlation_id, created_at FROM orders ORDER BY created_at DESC LIMIT 100"
++            )
++      );
+       res.status(200).json({ orders: result.rows });
+     } catch (error) {
+       metrics.recordDependencyError();
+@@ -82,9 +92,11 @@ export function createOrderService(options?: {
+   app.get("/orders/:id", async (req: Request, res: Response) => {
+     const r = req as RequestWithContext;
+     try {
+-      const result = await pool.query(
+-        "SELECT id, user_id, sku, quantity, total_cents, status, correlation_id, created_at FROM orders WHERE id = $1",
+-        [req.params.id]
++      const result = await withRetry(() =>
++        pool.query(
++          "SELECT id, user_id, sku, quantity, total_cents, status, correlation_id, created_at FROM orders WHERE id = $1",
++          [req.params.id]
++        )
+       );
+       if (result.rows.length === 0) {
+         res.status(404).json({ error: "Order not found", orderId: req.params.id });
+@@ -117,25 +129,30 @@ export function createOrderService(options?: {
+     }
+     const totalCents = unitPrice * quantity;
+ 
+-    // Downstream call to user-service (intentionally single-attempt with tight timeout
+-    // so chaos faults reveal real resilience gaps for Incident Commander + Tirion)
++    // Downstream call to user-service with exponential backoff and circuit breaker
+     let creditRes: globalThis.Response;
+     try {
+-      creditRes = await fetchWithCorrelation(
+-        `${userServiceUrl}/users/${encodeURIComponent(userId)}/verify-credit`,
+-        r.correlation,
+-        {
+-          method: "POST",
+-          body: JSON.stringify({ amountCents: totalCents }),
+-          timeoutMs: 1800
++      creditRes = await userServiceBreaker.execute(async () => {
++        const response = await fetchWithResilience(
++          `${userServiceUrl}/users/${encodeURIComponent(userId)}/verify-credit`,
++          r.correlation,
++          {
++            method: "POST",
++            body: JSON.stringify({ amountCents: totalCents }),
++            timeoutMs: 2000
++          }
++        );
++        if (response.status >= 500) {
++          throw new Error(`Upstream user-service returned ${response.status}`);
+         }
+-      );
++        return response;
++      });
+     } catch (error) {
+       metrics.recordDependencyError();
+-      r.log.error({ err: error, userId }, "user-service credit verification call failed");
++      r.log.error({ err: error, userId }, "user-service credit verification call failed or circuit open");
+       res
+         .status(502)
+-        .json({ error: "Upstream user-service unreachable during credit verification" });
++        .json({ error: "Upstream user-service unreachable or failing during credit verification" });
+       return;
+     }
+ 
+@@ -157,9 +174,11 @@ export function createOrderService(options?: {
+ 
+     const orderId = `ord-${randomUUID().slice(0, 8)}`;
+     try {
+-      const insert = await pool.query(
+-        "INSERT INTO orders (id, user_id, sku, quantity, total_cents, status, correlation_id) VALUES ($1, $2, $3, $4, $5, 'confirmed', $6) RETURNING *",
+-        [orderId, userId, sku, quantity, totalCents, r.correlation.correlationId]
++      const insert = await withRetry(() =>
++        pool.query(
++          "INSERT INTO orders (id, user_id, sku, quantity, total_cents, status, correlation_id) VALUES ($1, $2, $3, $4, $5, 'confirmed', $6) RETURNING *",
++          [orderId, userId, sku, quantity, totalCents, r.correlation.correlationId]
++        )
+       );
+       res.status(201).json({ order: insert.rows[0] });
+     } catch (error) {
+diff --git a/packages/demo-app/src/service-kit.ts b/packages/demo-app/src/service-kit.ts
+index 83e4ee3..d44ae72 100644
+--- a/packages/demo-app/src/service-kit.ts
++++ b/packages/demo-app/src/service-kit.ts
+@@ -23,6 +23,13 @@ export function percentile(sorted: readonly number[], p: number): number {
+   return Math.round((sorted[idx] ?? 0) * 100) / 100;
+ }
+ 
++/**
++ * Utility to sleep for a given number of milliseconds
++ */
++export async function sleep(ms: number): Promise<void> {
++  return new Promise((resolve) => setTimeout(resolve, ms));
++}
++
+ export class MetricsTracker {
+   private requestCount = 0;
+   private errorCount = 0;
+@@ -203,3 +210,138 @@ export async function fetchWithCorrelation(
+     signal: AbortSignal.timeout(timeoutMs)
+   });
+ }
++
++/**
++ * Options for exponential backoff retries
++ */
++export interface RetryOptions {
++  retries?: number;
++  minTimeoutMs?: number;
++  maxTimeoutMs?: number;
++  factor?: number;
++  retryableStatuses?: number[];
++}
++
++/**
++ * Executes a function with exponential backoff retries.
++ */
++export async function withRetry<T>(
++  fn: () => Promise<T>,
++  options: RetryOptions = {}
++): Promise<T> {
++  const {
++    retries = 3,
++    minTimeoutMs = 100,
++    maxTimeoutMs = 3000,
++    factor = 2
++  } = options;
++
++  let lastError: unknown;
++
++  for (let attempt = 0; attempt <= retries; attempt++) {
++    try {
++      return await fn();
++    } catch (error) {
++      lastError = error;
++      if (attempt === retries) {
++        break;
++      }
++      const delay = Math.min(minTimeoutMs * Math.pow(factor, attempt), maxTimeoutMs);
++      await sleep(delay);
++    }
++  }
++
++  throw lastError ?? new Error(`Operation failed after ${retries} retries`);
++}
++
++/**
++ * Executes a fetch with correlation headers and exponential backoff retries
++ * on transient errors (502, 503, 504) or network failures.
++ */
++export async function fetchWithResilience(
++  url: string,
++  ctx: CorrelationContext,
++  init: RequestInit & { timeoutMs?: number; retry?: RetryOptions } = {}
++): Promise<globalThis.Response> {
++  const {
++    retries = 3,
++    minTimeoutMs = 100,
++    maxTimeoutMs = 3000,
++    factor = 2,
++    retryableStatuses = [502, 503, 504]
++  } = init.retry ?? {};
++
++  let lastError: unknown;
++
++  for (let attempt = 0; attempt <= retries; attempt++) {
++    try {
++      const response = await fetchWithCorrelation(url, ctx, init);
++
++      if (!retryableStatuses.includes(response.status) || attempt === retries) {
++        return response;
++      }
++    } catch (error) {
++      lastError = error;
++      if (attempt === retries) {
++        throw error;
++      }
++    }
++
++    const delay = Math.min(minTimeoutMs * Math.pow(factor, attempt), maxTimeoutMs);
++    await new Promise((resolve) => setTimeout(resolve, delay));
++  }
++
++  throw lastError ?? new Error(`Fetch failed after ${retries} retries`);
++}
++
++export type CircuitState = "CLOSED" | "OPEN" | "HALF_OPEN";
++
++/**
++ * Simple Circuit Breaker to prevent cascading failures
++ */
++export class CircuitBreaker {
++  private state: CircuitState = "CLOSED";
++  private failureCount = 0;
++  private lastFailureTime = 0;
++
++  constructor(
++    private readonly failureThreshold: number = 5,
++    private readonly resetTimeoutMs: number = 10000
++  ) {}
++
++  async execute<T>(fn: () => Promise<T>): Promise<T> {
++    if (this.state === "OPEN") {
++      if (Date.now() - this.lastFailureTime > this.resetTimeoutMs) {
++        this.state = "HALF_OPEN";
++      } else {
++        throw new Error("Circuit breaker is OPEN");
++      }
++    }
++
++    try {
++      const result = await fn();
++      this.onSuccess();
++      return result;
++    } catch (error) {
++      this.onFailure();
++      throw error;
++    }
++  }
++
++  private onSuccess(): void {
++    this.failureCount = 0;
++    this.state = "CLOSED";
++  }
++
++  private onFailure(): void {
++    this.failureCount++;
++    this.lastFailureTime = Date.now();
++    if (this.failureCount >= this.failureThreshold) {
++      this.state = "OPEN";
++    }
++  }
++
++  getState(): CircuitState {
++    return this.state;
++  }
++}
+diff --git a/runs/baseline/BASELINE_REPORT.md b/runs/baseline/BASELINE_REPORT.md
+index ef331f3..c74d556 100644
+--- a/runs/baseline/BASELINE_REPORT.md
++++ b/runs/baseline/BASELINE_REPORT.md
+@@ -1,29 +1,29 @@
+ # AFTERSHOCK — Pre-Chaos Baseline Report
+ 
+-- **Generated At:** 2026-12-22T08:05:01.167Z
++- **Generated At:** 2026-12-22T09:50:32.932Z
+ - **Environment:** `isolated-docker`
+ - **Overall Status:** PASS (Healthy Baseline)
+ 
+ ## Service Health & Metrics
+ 
+-| Service       | Healthy | Ready | Requests | Errors | Error Rate | p95 Latency (ms) |
+-| ------------- | ------- | ----- | -------: | -----: | ---------: | ---------------: |
+-| api-gateway   | true    | true  |       19 |      0 |          0 |           575.26 |
+-| user-service  | true    | true  |       19 |      0 |          0 |            71.18 |
+-| order-service | true    | true  |       13 |      0 |          0 |           447.46 |
++| Service | Healthy | Ready | Requests | Errors | Error Rate | p95 Latency (ms) |
++|---|---|---|---:|---:|---:|---:|
++| api-gateway | true | true | 19 | 0 | 0 | 164.43 |
++| user-service | true | true | 19 | 0 | 0 | 108.52 |
++| order-service | true | true | 13 | 0 | 0 | 116.65 |
+ 
+ ## Deterministic Workload Summary
+ 
+ - **Total Requests:** 18
+ - **Succeeded / Failed:** 18 / 0
+ - **Error Rate:** 0.00%
+-- **Latency (ms):** avg=142.71, p50=79.05, p95=586.08, p99=586.08, max=586.08
++- **Latency (ms):** avg=33.52, p50=13.31, p95=153.18, p99=153.18, max=153.18
+ - **Orders Created:** 6
+ 
+ ## Synthetic Data Integrity (PostgreSQL)
+ 
+ - **Users:** 6
+-- **Orders:** 330
++- **Orders:** 525
+ - **Orphaned Orders:** 0
+ - **Invalid Amounts:** 0
+ - **Integrity Check:** OK
+diff --git a/runs/baseline/baseline-report.json b/runs/baseline/baseline-report.json
+index 378a6cd..f4ef4e6 100644
+--- a/runs/baseline/baseline-report.json
++++ b/runs/baseline/baseline-report.json
+@@ -1,5 +1,5 @@
+ {
+-  "generatedAt": "2026-12-22T08:05:01.167Z",
++  "generatedAt": "2026-12-22T09:50:32.932Z",
+   "environment": "isolated-docker",
+   "services": [
+     {
+@@ -20,14 +20,14 @@
+           "201": 6
+         },
+         "latencyMs": {
+-          "avg": 131.06,
+-          "p50": 82.36,
+-          "p95": 575.26,
+-          "p99": 575.26
++          "avg": 30.84,
++          "p50": 10.55,
++          "p95": 164.43,
++          "p99": 164.43
+         },
+-        "memoryRssMb": 77.04,
+-        "uptimeSeconds": 7,
+-        "capturedAt": "2026-12-22T08:05:01.254Z"
++        "memoryRssMb": 81.02,
++        "uptimeSeconds": 6971,
++        "capturedAt": "2026-12-22T09:50:33.114Z"
+       }
+     },
+     {
+@@ -47,14 +47,14 @@
+           "200": 19
+         },
+         "latencyMs": {
+-          "avg": 9.81,
+-          "p50": 3.73,
+-          "p95": 71.18,
+-          "p99": 71.18
++          "avg": 12.54,
++          "p50": 3.16,
++          "p95": 108.52,
++          "p99": 108.52
+         },
+-        "memoryRssMb": 70.26,
+-        "uptimeSeconds": 14,
+-        "capturedAt": "2026-12-22T08:05:01.098Z"
++        "memoryRssMb": 72.11,
++        "uptimeSeconds": 32,
++        "capturedAt": "2026-12-22T09:50:33.107Z"
+       }
+     },
+     {
+@@ -75,22 +75,22 @@
+           "201": 6
+         },
+         "latencyMs": {
+-          "avg": 90.83,
+-          "p50": 17.25,
+-          "p95": 447.46,
+-          "p99": 447.46
++          "avg": 20.85,
++          "p50": 3.53,
++          "p95": 116.65,
++          "p99": 116.65
+         },
+-        "memoryRssMb": 77.51,
+-        "uptimeSeconds": 10,
+-        "capturedAt": "2026-12-22T08:05:01.108Z"
++        "memoryRssMb": 81.84,
++        "uptimeSeconds": 6975,
++        "capturedAt": "2026-12-22T09:50:33.112Z"
+       }
+     }
+   ],
+   "workload": {
+     "gatewayUrl": "http://127.0.0.1:4001",
+-    "startedAt": "2026-12-22T08:05:00.136Z",
+-    "endedAt": "2026-12-22T08:05:01.002Z",
+-    "durationMs": 866.12,
++    "startedAt": "2026-12-22T09:50:32.636Z",
++    "endedAt": "2026-12-22T09:50:32.847Z",
++    "durationMs": 211.59,
+     "totalRequests": 18,
+     "successCount": 18,
+     "failureCount": 0,
+@@ -100,49 +100,49 @@
+       "201": 6
+     },
+     "latencyMs": {
+-      "avg": 142.71,
+-      "p50": 79.05,
+-      "p95": 586.08,
+-      "p99": 586.08,
+-      "max": 586.08
++      "avg": 33.52,
++      "p50": 13.31,
++      "p95": 153.18,
++      "p99": 153.18,
++      "max": 153.18
+     },
+     "createdOrderIds": [
+-      "ord-6e6d0a8b",
+-      "ord-9652ecb9",
+-      "ord-8ad6f016",
+-      "ord-780d29ef",
+-      "ord-f1f3dab8",
+-      "ord-2c13cb2d"
++      "ord-e52de39a",
++      "ord-ccc4202e",
++      "ord-3e71d6e7",
++      "ord-90c89dc7",
++      "ord-a90baf0c",
++      "ord-182e04ff"
+     ],
+     "correlationIds": [
+-      "a1873b77-ae16-4d76-9e59-95e66eed627a",
+-      "ef43aa8f-3941-42e0-977f-31589f750f99",
+-      "bbc1040c-8e13-4fa2-bbf1-a9ac3925f755",
+-      "a2d154b0-c7e6-4c74-ae4d-452679419727",
+-      "89610d62-ef71-468c-b7ce-1ec294f37144",
+-      "8bad4a43-ad29-4293-9ffe-4928a15e35e2",
+-      "1014717d-eef9-4b06-8cfe-4cad3b27a7d3",
+-      "54381b37-ba0c-4db8-94b6-71640d118a85",
+-      "64a049d6-6c0b-453b-a18a-01e3f4de8486",
+-      "1a5bb312-9f73-4cef-b3f8-6a8487f4dc62",
+-      "56453dcd-39d6-4e97-8744-f6e505502724",
+-      "f0cbf507-39c2-4a44-b96e-193804c3c618",
+-      "31a048ca-09a1-4f09-b7b9-138521ed4788",
+-      "f5047b71-3888-48b0-be3d-840823bf17fd",
+-      "4433d783-494c-423b-9162-73f49e915bb6",
+-      "6918e333-841a-4fcd-be92-c09faa19cd96",
+-      "b9e3b4f5-a8dc-4dca-8aca-54c163630d37",
+-      "24e6fb2d-a542-425f-bfef-59257b58507a"
++      "bfd1d90a-5447-4704-b75a-6561da2651da",
++      "82749e92-3b81-4dda-b68e-8c375c1dc43c",
++      "59087fa6-acb7-4044-9995-8026105b202c",
++      "f9ae27eb-f9e5-4d10-a608-afd89c3137d9",
++      "4f40de51-3b80-4855-99bc-75bd9fb5643f",
++      "d1a35ce6-2d52-488f-85b6-aa8310923ac6",
++      "2b8e8e38-c931-4eaf-9e78-a626488e8aaa",
++      "ac30fd61-ed9c-4489-9720-ed0f04c7bcc3",
++      "f4edf0af-20d4-4129-b856-0bbbe24bb725",
++      "24f48b14-a3f6-4d64-a504-de20a5793f44",
++      "1cbc68d6-a9e6-4b97-bdb0-aac75fb8513b",
++      "2d28a0a8-11e9-4448-a9dd-c7492af31ef6",
++      "b24247ca-bc74-47c2-ad23-0f9cfe548003",
++      "4daa69ed-2464-4572-a42d-1b8c0746c5cf",
++      "62ffbf01-c30a-4a74-82ac-666ea57c5b16",
++      "6f58e643-3e09-4ba3-970d-2df33da8d09f",
++      "ce533707-fa05-49f9-8ed7-c8c52b2d57af",
++      "b328b41d-74a4-44c2-b5b0-fb6fc70a2adf"
+     ],
+     "sampleFailures": []
+   },
+   "dataIntegrity": {
+     "ok": true,
+     "userCount": 6,
+-    "orderCount": 330,
++    "orderCount": 525,
+     "orphanedOrders": 0,
+     "invalidAmounts": 0
+   },
+   "allHealthy": true,
+   "passed": true
+-}
++}
+\ No newline at end of file
+diff --git a/runs/experiments/history.jsonl b/runs/experiments/history.jsonl
+index cb6c1e4..2ecb103 100644
+--- a/runs/experiments/history.jsonl
++++ b/runs/experiments/history.jsonl
+@@ -48,3 +48,41 @@
+ {"timestamp":"2026-12-22T08:05:39.430Z","experimentId":"verify-resource-pressure","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+ {"timestamp":"2026-12-22T08:05:42.409Z","experimentId":"verify-sequential-chain","state":"INJECTING","detail":"sequential-chain on api-gateway"}
+ {"timestamp":"2026-12-22T08:05:46.460Z","experimentId":"verify-sequential-chain","state":"COMPLETED","detail":"sequential_chain_completed"}
++{"timestamp":"2026-12-22T08:42:39.206Z","experimentId":"exp-49c04bf0","state":"INJECTING","detail":"network-jitter on order-service"}
++{"timestamp":"2026-12-22T08:42:45.495Z","experimentId":"exp-49c04bf0","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T08:43:19.544Z","experimentId":"exp-36131ac3","state":"INJECTING","detail":"network-jitter on order-service"}
++{"timestamp":"2026-12-22T08:43:25.089Z","experimentId":"exp-36131ac3","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T08:55:26.116Z","experimentId":"exp-b741298a","state":"INJECTING","detail":"api-latency on user-service"}
++{"timestamp":"2026-12-22T08:55:33.493Z","experimentId":"exp-b741298a","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:00:02.897Z","experimentId":"exp-69528827","state":"INJECTING","detail":"api-latency on user-service"}
++{"timestamp":"2026-12-22T09:00:08.970Z","experimentId":"exp-69528827","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:00:30.182Z","experimentId":"exp-b741298a-verify","state":"INJECTING","detail":"api-latency on user-service"}
++{"timestamp":"2026-12-22T09:00:37.393Z","experimentId":"exp-b741298a-verify","state":"COMPLETED","detail":"verification_replay_complete"}
++{"timestamp":"2026-12-22T09:03:57.718Z","experimentId":"exp-69528827-verify","state":"INJECTING","detail":"api-latency on user-service"}
++{"timestamp":"2026-12-22T09:04:03.564Z","experimentId":"exp-69528827-verify","state":"COMPLETED","detail":"verification_replay_complete"}
++{"timestamp":"2026-12-22T09:15:45.990Z","experimentId":"exp-535f360f","state":"INJECTING","detail":"api-latency on order-service"}
++{"timestamp":"2026-12-22T09:15:53.085Z","experimentId":"exp-535f360f","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:16:30.594Z","experimentId":"exp-a451c0c9","state":"INJECTING","detail":"api-latency on order-service"}
++{"timestamp":"2026-12-22T09:16:37.626Z","experimentId":"exp-a451c0c9","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:22:39.362Z","experimentId":"exp-a451c0c9-verify","state":"INJECTING","detail":"api-latency on order-service"}
++{"timestamp":"2026-12-22T09:22:45.744Z","experimentId":"exp-a451c0c9-verify","state":"COMPLETED","detail":"verification_replay_complete"}
++{"timestamp":"2026-12-22T09:34:39.422Z","experimentId":"exp-c732f19c","state":"INJECTING","detail":"api-latency on api-gateway"}
++{"timestamp":"2026-12-22T09:34:47.121Z","experimentId":"exp-c732f19c","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:39:38.221Z","experimentId":"exp-c732f19c-verify","state":"INJECTING","detail":"api-latency on api-gateway"}
++{"timestamp":"2026-12-22T09:39:45.801Z","experimentId":"exp-c732f19c-verify","state":"COMPLETED","detail":"verification_replay_complete"}
++{"timestamp":"2026-12-22T09:41:36.322Z","experimentId":"exp-8c937e1c","state":"INJECTING","detail":"network-jitter on user-service"}
++{"timestamp":"2026-12-22T09:41:41.740Z","experimentId":"exp-8c937e1c","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:42:11.479Z","experimentId":"exp-1541ca01","state":"INJECTING","detail":"network-jitter on user-service"}
++{"timestamp":"2026-12-22T09:42:16.606Z","experimentId":"exp-1541ca01","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:44:58.406Z","experimentId":"exp-0611523d","state":"INJECTING","detail":"network-jitter on postgres"}
++{"timestamp":"2026-12-22T09:45:04.325Z","experimentId":"exp-0611523d","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:46:50.486Z","experimentId":"exp-0660e2da","state":"INJECTING","detail":"network-jitter on order-service"}
++{"timestamp":"2026-12-22T09:46:56.143Z","experimentId":"exp-0660e2da","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:51:12.702Z","experimentId":"exp-16333cef","state":"INJECTING","detail":"db-unavailable on postgres"}
++{"timestamp":"2026-12-22T09:51:18.447Z","experimentId":"exp-16333cef","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:51:53.183Z","experimentId":"exp-07ce11b8","state":"INJECTING","detail":"db-unavailable on postgres"}
++{"timestamp":"2026-12-22T09:51:59.131Z","experimentId":"exp-07ce11b8","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:52:04.228Z","experimentId":"exp-6b1799d7","state":"INJECTING","detail":"network-jitter on order-service"}
++{"timestamp":"2026-12-22T09:52:09.964Z","experimentId":"exp-6b1799d7","state":"COMPLETED","detail":"orchestrator_window_complete"}
++{"timestamp":"2026-12-22T09:52:54.390Z","experimentId":"exp-0660e2da-verify","state":"INJECTING","detail":"network-jitter on order-service"}
++{"timestamp":"2026-12-22T09:52:59.722Z","experimentId":"exp-0660e2da-verify","state":"COMPLETED","detail":"verification_replay_complete"}

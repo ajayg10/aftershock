@@ -163,7 +163,56 @@ export interface MissionDetails {
     event: string;
     [key: string]: unknown;
   }>;
+  memoryEntries?: OmegaMemoryEntry[];
   morningReportMarkdown: string | null;
+}
+
+export interface OmegaMemoryEntry {
+  id: string;
+  scope: string;
+  agentId: string | null;
+  content: string;
+  tags: string[];
+  importance: number;
+  createdAt: string;
+}
+
+export type VectorCellStatus =
+  "VERIFIED_RESILIENT" | "ROLLED_BACK" | "INCIDENT_DETECTED" | "UNTESTED";
+
+export interface FaultVectorCell {
+  service: "api-gateway" | "user-service" | "order-service" | "postgres";
+  failureType:
+    | "db-unavailable"
+    | "api-latency"
+    | "network-jitter"
+    | "service-restart"
+    | "resource-pressure"
+    | "sequential-chain";
+  status: VectorCellStatus;
+  experimentCount: number;
+  latestExperimentId: string | null;
+  avgErrorRate: number | null;
+  maxP95LatencyMs: number | null;
+  avgRecoveryTimeMs: number | null;
+  lastTestedAt: string | null;
+}
+
+export interface ResilienceReport {
+  generatedAt: string;
+  scorecard: {
+    overallScore: number;
+    grade: "A+" | "A" | "B" | "C" | "D";
+    faultCoveragePts: number;
+    recoveryPts: number;
+    dataIntegrityPts: number;
+    verificationAndSonarPts: number;
+    testedVectors: number;
+    totalVectors: number;
+    totalExperiments: number;
+    verifiedRecoveries: number;
+  };
+  matrix: FaultVectorCell[];
 }
 
 export interface SonarStatusResponse {
@@ -254,5 +303,6 @@ export const api = {
       { method: "POST" }
     ),
   getSonarStatus: () => jsonFetch<SonarStatusResponse>("/api/sonarqube/status"),
+  getResilience: () => jsonFetch<ResilienceReport>("/api/resilience"),
   runBaseline: () => jsonFetch<Record<string, unknown>>("/api/baseline/run", { method: "POST" })
 };

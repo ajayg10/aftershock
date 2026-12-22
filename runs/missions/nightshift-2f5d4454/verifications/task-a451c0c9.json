@@ -1,0 +1,17 @@
+{
+  "taskId": "task-a451c0c9",
+  "testsPassed": true,
+  "testsSummary": "odules\\\u001b[4mrouter\u001b[24m\\index.js:619:12\u001b[90m)\u001b[39m\n    at next \u001b[90m(D:\\Projects\\aftershock\\\u001b[39mnode_modules\\\u001b[4mrouter\u001b[24m\\index.js:305:5\u001b[90m)\u001b[39m\n    at router.handle \u001b[90m(D:\\Projects\\aftershock\\\u001b[39mnode_modules\\\u001b[4mrouter\u001b[24m\\index.js:187:3\u001b[90m)\u001b[39m\n\n(node:21044) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:23536) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "sonarStatus": "OK",
+  "sonarNewBugs": 0,
+  "sonarNewVulnerabilities": 0,
+  "beforeErrorRate": 0,
+  "afterErrorRate": 0,
+  "beforeP95LatencyMs": 295.03,
+  "afterP95LatencyMs": 330.77,
+  "beforeFailedRequests": 0,
+  "afterFailedRequests": 0,
+  "recoveryTimeMs": 1509,
+  "verified": true,
+  "rejectionReasons": []
+}

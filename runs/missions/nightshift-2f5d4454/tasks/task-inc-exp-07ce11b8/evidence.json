@@ -1,0 +1,54 @@
+{
+  "incidentId": "inc-exp-07ce11b8",
+  "experimentId": "exp-07ce11b8",
+  "severity": "critical",
+  "confidence": 0.92,
+  "actionRequired": true,
+  "comparison": {
+    "experimentId": "exp-07ce11b8",
+    "targetService": "postgres",
+    "failureType": "db-unavailable",
+    "baselineErrorRate": 0,
+    "chaosErrorRate": 1,
+    "errorRateDelta": 1,
+    "baselineP95LatencyMs": 153.18,
+    "chaosP95LatencyMs": 86.84,
+    "p95LatencyDeltaMs": -66.34,
+    "baselineAvgLatencyMs": 33.52,
+    "chaosAvgLatencyMs": 45.3,
+    "failedRequests": 18,
+    "totalRequests": 18,
+    "statusCodes": {
+      "502": 12,
+      "503": 6
+    },
+    "answers": {
+      "whatFailed": "18/18 requests failed (HTTP 502: 12, HTTP 503: 6) during db-unavailable on postgres.",
+      "affectedServices": ["api-gateway", "postgres", "user-service", "order-service"],
+      "failureDurationMs": 5947,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1060,
+      "dataIntegrityPreserved": true,
+      "supportingEvidence": [
+        "Observation packet: D:\\Projects\\aftershock\\runs\\observations\\exp-07ce11b8.json",
+        "Workload error rate: 0.00% baseline -> 100.00% chaos",
+        "Workload p95 latency: 153.18ms baseline -> 86.84ms chaos",
+        "Correlated error/warn logs captured: 24",
+        "Data integrity: users=6, orders=525, orphaned=0"
+      ]
+    }
+  },
+  "confirmedFindings": [
+    "18/18 requests failed (HTTP 502: 12, HTTP 503: 6) during db-unavailable on postgres.",
+    "Affected services: api-gateway, postgres, user-service, order-service",
+    "Auto-recovered: true (1060ms)"
+  ],
+  "hypotheses": [
+    "Single-attempt upstream HTTP calls and missing retry/circuit-breaker handling in order-service/api-gateway amplify transient db-unavailable faults."
+  ],
+  "targetFiles": [
+    "packages/demo-app/src/order-service.ts",
+    "packages/demo-app/src/api-gateway.ts",
+    "packages/demo-app/src/service-kit.ts"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "incidentId": "inc-exp-36131ac3",
+  "experimentId": "exp-36131ac3",
+  "severity": "high",
+  "confidence": 0.92,
+  "actionRequired": true,
+  "comparison": {
+    "experimentId": "exp-36131ac3",
+    "targetService": "order-service",
+    "failureType": "network-jitter",
+    "baselineErrorRate": 0,
+    "chaosErrorRate": 0.3333,
+    "errorRateDelta": 0.3333,
+    "baselineP95LatencyMs": 35.28,
+    "chaosP95LatencyMs": 60.12,
+    "p95LatencyDeltaMs": 24.84,
+    "baselineAvgLatencyMs": 16.68,
+    "chaosAvgLatencyMs": 17.76,
+    "failedRequests": 6,
+    "totalRequests": 18,
+    "statusCodes": {
+      "200": 8,
+      "201": 4,
+      "502": 4,
+      "503": 2
+    },
+    "answers": {
+      "whatFailed": "6/18 requests failed (HTTP 502: 4, HTTP 503: 2) during network-jitter on order-service.",
+      "affectedServices": ["api-gateway", "order-service"],
+      "failureDurationMs": 5545,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1598,
+      "dataIntegrityPreserved": true,
+      "supportingEvidence": [
+        "Observation packet: D:\\Projects\\aftershock\\runs\\observations\\exp-36131ac3.json",
+        "Workload error rate: 0.00% baseline -> 33.33% chaos",
+        "Workload p95 latency: 35.28ms baseline -> 60.12ms chaos",
+        "Correlated error/warn logs captured: 0",
+        "Data integrity: users=6, orders=362, orphaned=0"
+      ]
+    }
+  },
+  "confirmedFindings": [
+    "6/18 requests failed (HTTP 502: 4, HTTP 503: 2) during network-jitter on order-service.",
+    "Affected services: api-gateway, order-service",
+    "Auto-recovered: true (1598ms)"
+  ],
+  "hypotheses": [
+    "Single-attempt upstream HTTP calls and missing retry/circuit-breaker handling in order-service/api-gateway amplify transient network-jitter faults."
+  ],
+  "targetFiles": [
+    "packages/demo-app/src/order-service.ts",
+    "packages/demo-app/src/api-gateway.ts",
+    "packages/demo-app/src/service-kit.ts"
+  ]
+}

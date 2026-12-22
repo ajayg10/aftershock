@@ -48,3 +48,127 @@
 {"timestamp":"2026-12-22T08:05:39.430Z","experimentId":"verify-resource-pressure","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
 {"timestamp":"2026-12-22T08:05:42.409Z","experimentId":"verify-sequential-chain","state":"INJECTING","detail":"sequential-chain on api-gateway"}
 {"timestamp":"2026-12-22T08:05:46.460Z","experimentId":"verify-sequential-chain","state":"COMPLETED","detail":"sequential_chain_completed"}
+{"timestamp":"2026-12-22T08:42:39.206Z","experimentId":"exp-49c04bf0","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T08:42:45.495Z","experimentId":"exp-49c04bf0","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T08:43:19.544Z","experimentId":"exp-36131ac3","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T08:43:25.089Z","experimentId":"exp-36131ac3","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T08:55:26.116Z","experimentId":"exp-b741298a","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T08:55:33.493Z","experimentId":"exp-b741298a","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:00:02.897Z","experimentId":"exp-69528827","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T09:00:08.970Z","experimentId":"exp-69528827","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:00:30.182Z","experimentId":"exp-b741298a-verify","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T09:00:37.393Z","experimentId":"exp-b741298a-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T09:03:57.718Z","experimentId":"exp-69528827-verify","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T09:04:03.564Z","experimentId":"exp-69528827-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T09:15:45.990Z","experimentId":"exp-535f360f","state":"INJECTING","detail":"api-latency on order-service"}
+{"timestamp":"2026-12-22T09:15:53.085Z","experimentId":"exp-535f360f","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:16:30.594Z","experimentId":"exp-a451c0c9","state":"INJECTING","detail":"api-latency on order-service"}
+{"timestamp":"2026-12-22T09:16:37.626Z","experimentId":"exp-a451c0c9","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:22:39.362Z","experimentId":"exp-a451c0c9-verify","state":"INJECTING","detail":"api-latency on order-service"}
+{"timestamp":"2026-12-22T09:22:45.744Z","experimentId":"exp-a451c0c9-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T09:34:39.422Z","experimentId":"exp-c732f19c","state":"INJECTING","detail":"api-latency on api-gateway"}
+{"timestamp":"2026-12-22T09:34:47.121Z","experimentId":"exp-c732f19c","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:39:38.221Z","experimentId":"exp-c732f19c-verify","state":"INJECTING","detail":"api-latency on api-gateway"}
+{"timestamp":"2026-12-22T09:39:45.801Z","experimentId":"exp-c732f19c-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T09:41:36.322Z","experimentId":"exp-8c937e1c","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T09:41:41.740Z","experimentId":"exp-8c937e1c","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:42:11.479Z","experimentId":"exp-1541ca01","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T09:42:16.606Z","experimentId":"exp-1541ca01","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:44:58.406Z","experimentId":"exp-0611523d","state":"INJECTING","detail":"network-jitter on postgres"}
+{"timestamp":"2026-12-22T09:45:04.325Z","experimentId":"exp-0611523d","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:46:50.486Z","experimentId":"exp-0660e2da","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T09:46:56.143Z","experimentId":"exp-0660e2da","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:51:12.702Z","experimentId":"exp-16333cef","state":"INJECTING","detail":"db-unavailable on postgres"}
+{"timestamp":"2026-12-22T09:51:18.447Z","experimentId":"exp-16333cef","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:51:53.183Z","experimentId":"exp-07ce11b8","state":"INJECTING","detail":"db-unavailable on postgres"}
+{"timestamp":"2026-12-22T09:51:59.131Z","experimentId":"exp-07ce11b8","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:52:04.228Z","experimentId":"exp-6b1799d7","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T09:52:09.964Z","experimentId":"exp-6b1799d7","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T09:52:54.390Z","experimentId":"exp-0660e2da-verify","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T09:52:59.722Z","experimentId":"exp-0660e2da-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T10:01:21.911Z","experimentId":"exp-6b1799d7-verify","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T10:01:27.981Z","experimentId":"exp-6b1799d7-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T10:03:42.917Z","experimentId":"exp-6b1799d7-verify","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T10:03:47.939Z","experimentId":"exp-6b1799d7-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T10:05:54.662Z","experimentId":"exp-be4abd0f","state":"INJECTING","detail":"api-latency on api-gateway"}
+{"timestamp":"2026-12-22T10:06:00.680Z","experimentId":"exp-be4abd0f","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:08:23.694Z","experimentId":"exp-42808577","state":"INJECTING","detail":"api-latency on api-gateway"}
+{"timestamp":"2026-12-22T10:08:31.128Z","experimentId":"exp-42808577","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:12:30.184Z","experimentId":"exp-6b1799d7-verify","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T10:12:35.544Z","experimentId":"exp-6b1799d7-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T10:14:55.914Z","experimentId":"exp-7298969a","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T10:15:01.842Z","experimentId":"exp-7298969a","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:15:37.255Z","experimentId":"exp-3385dccd","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T10:15:43.622Z","experimentId":"exp-3385dccd","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:18:26.042Z","experimentId":"exp-ee95740c","state":"INJECTING","detail":"network-jitter on api-gateway"}
+{"timestamp":"2026-12-22T10:18:32.227Z","experimentId":"exp-ee95740c","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:19:58.754Z","experimentId":"exp-6b1799d7-verify","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T10:20:04.895Z","experimentId":"exp-6b1799d7-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T10:22:38.671Z","experimentId":"exp-2051db2a","state":"INJECTING","detail":"network-jitter on postgres"}
+{"timestamp":"2026-12-22T10:22:45.728Z","experimentId":"exp-2051db2a","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:23:19.378Z","experimentId":"exp-b0937d12","state":"INJECTING","detail":"network-jitter on postgres"}
+{"timestamp":"2026-12-22T10:23:19.774Z","experimentId":"exp-ee95740c-verify","state":"INJECTING","detail":"network-jitter on api-gateway"}
+{"timestamp":"2026-12-22T10:23:27.063Z","experimentId":"exp-b0937d12","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:23:28.014Z","experimentId":"exp-ee95740c-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T10:24:40.112Z","experimentId":"exp-148dec9d","state":"INJECTING","detail":"network-jitter on postgres"}
+{"timestamp":"2026-12-22T10:24:47.365Z","experimentId":"exp-148dec9d","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:30:00.131Z","experimentId":"exp-148dec9d-verify","state":"INJECTING","detail":"network-jitter on postgres"}
+{"timestamp":"2026-12-22T10:30:05.200Z","experimentId":"exp-148dec9d-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T10:33:04.583Z","experimentId":"exp-306344bc","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T10:33:11.041Z","experimentId":"exp-306344bc","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:33:40.638Z","experimentId":"exp-4b5b9164","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T10:33:47.070Z","experimentId":"exp-4b5b9164","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:35:07.890Z","experimentId":"exp-6e6b4696","state":"INJECTING","detail":"service-restart on user-service"}
+{"timestamp":"2026-12-22T10:35:16.063Z","experimentId":"exp-6e6b4696","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:35:47.251Z","experimentId":"exp-a2e2775c","state":"INJECTING","detail":"service-restart on user-service"}
+{"timestamp":"2026-12-22T10:35:55.740Z","experimentId":"exp-a2e2775c","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:36:14.554Z","experimentId":"exp-31d6b5c4","state":"INJECTING","detail":"api-latency on order-service"}
+{"timestamp":"2026-12-22T10:36:21.088Z","experimentId":"exp-31d6b5c4","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:39:26.027Z","experimentId":"exp-9448201d","state":"INJECTING","detail":"api-latency on order-service"}
+{"timestamp":"2026-12-22T10:39:32.455Z","experimentId":"exp-9448201d","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:40:28.894Z","experimentId":"exp-a2e2775c-verify","state":"INJECTING","detail":"service-restart on user-service"}
+{"timestamp":"2026-12-22T10:40:37.253Z","experimentId":"exp-a2e2775c-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T10:43:34.941Z","experimentId":"exp-6b1799d7-verify","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T10:43:40.709Z","experimentId":"exp-6b1799d7-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T10:45:58.227Z","experimentId":"exp-e878c495","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T10:46:03.472Z","experimentId":"exp-e878c495","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:48:28.216Z","experimentId":"exp-893970d6","state":"INJECTING","detail":"api-latency on api-gateway"}
+{"timestamp":"2026-12-22T10:48:35.812Z","experimentId":"exp-893970d6","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:50:40.307Z","experimentId":"exp-5e880406","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T10:50:45.930Z","experimentId":"exp-5e880406","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:52:42.805Z","experimentId":"exp-8416d5db","state":"INJECTING","detail":"network-jitter on api-gateway"}
+{"timestamp":"2026-12-22T10:52:50.004Z","experimentId":"exp-8416d5db","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:53:23.481Z","experimentId":"exp-670c730e","state":"INJECTING","detail":"network-jitter on api-gateway"}
+{"timestamp":"2026-12-22T10:53:30.499Z","experimentId":"exp-670c730e","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T10:55:56.955Z","experimentId":"exp-6b1799d7-verify","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T10:56:02.086Z","experimentId":"exp-6b1799d7-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T10:58:29.857Z","experimentId":"exp-2252b59d","state":"INJECTING","detail":"api-latency on api-gateway"}
+{"timestamp":"2026-12-22T10:58:37.818Z","experimentId":"exp-2252b59d","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:00:29.931Z","experimentId":"exp-5094230f","state":"INJECTING","detail":"api-latency on api-gateway"}
+{"timestamp":"2026-12-22T11:00:37.565Z","experimentId":"exp-5094230f","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:04:39.585Z","experimentId":"exp-5094230f-verify","state":"INJECTING","detail":"api-latency on api-gateway"}
+{"timestamp":"2026-12-22T11:04:47.120Z","experimentId":"exp-5094230f-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T11:06:12.560Z","experimentId":"exp-62363b96","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T11:06:18.381Z","experimentId":"exp-62363b96","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:06:53.435Z","experimentId":"exp-a681fabb","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T11:06:58.954Z","experimentId":"exp-a681fabb","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:07:09.623Z","experimentId":"exp-ec607acf","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T11:07:15.526Z","experimentId":"exp-ec607acf","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:07:48.659Z","experimentId":"exp-9d58155c","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T11:07:56.127Z","experimentId":"exp-9d58155c","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:11:03.639Z","experimentId":"exp-9d58155c-verify","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T11:11:11.259Z","experimentId":"exp-9d58155c-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T11:11:49.376Z","experimentId":"exp-a681fabb-verify","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T11:11:54.996Z","experimentId":"exp-a681fabb-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T11:13:32.099Z","experimentId":"exp-7b4789cf","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T11:13:37.621Z","experimentId":"exp-7b4789cf","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:14:14.698Z","experimentId":"exp-a6f78efb","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T11:14:20.214Z","experimentId":"exp-a6f78efb","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:17:00.969Z","experimentId":"exp-c91f0f58","state":"INJECTING","detail":"api-latency on order-service"}
+{"timestamp":"2026-12-22T11:17:07.237Z","experimentId":"exp-c91f0f58","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:17:42.536Z","experimentId":"exp-4ee31e52","state":"INJECTING","detail":"api-latency on order-service"}
+{"timestamp":"2026-12-22T11:17:48.714Z","experimentId":"exp-4ee31e52","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:21:58.532Z","experimentId":"exp-d757e053","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T11:22:04.381Z","experimentId":"exp-d757e053","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T11:22:39.376Z","experimentId":"exp-6422ef62","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T11:22:44.560Z","experimentId":"exp-6422ef62","state":"COMPLETED","detail":"orchestrator_window_complete"}
