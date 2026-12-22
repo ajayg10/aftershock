@@ -1,20 +1,20 @@
 {
   "missionId": "nightshift-2f5d4454",
-  "workflowRunId": "workflow_run_a5045307-7b2b-449e-86aa-ed331ce6fda6",
-  "savedAt": "2026-12-22T12:44:07.016Z",
+  "workflowRunId": "workflow_run_89acac4a-0d79-4e46-92d3-f7c7153759a5",
+  "savedAt": "2026-12-22T14:34:15.652Z",
   "checkpoint": {
-    "id": "workflow_checkpoint_daa2cda7-dbd7-47ed-8965-5e020a8fff14",
+    "id": "workflow_checkpoint_b322db61-3afc-4584-90b7-4c2e812ea33e",
     "phase": "failed",
     "superstep": 1,
-    "createdAt": "2026-12-22T12:44:07.016Z",
+    "createdAt": "2026-12-22T14:34:15.652Z",
     "completedNodeIds": ["input"],
     "scheduledNodeIds": ["input", "mission_controller"],
     "matchedEdgeIds": ["input-mission-controller"],
     "nextNodeIds": [],
     "state": {
-      "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
+      "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
       "nodes": {
-        "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
+        "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
       },
       "steps": [
         {
@@ -22,20 +22,20 @@
           "kind": "input",
           "status": "succeeded",
           "superstep": 0,
-          "startedAt": "2026-12-22T12:44:06.290Z",
-          "endedAt": "2026-12-22T12:44:06.292Z",
-          "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
-          "output": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
+          "startedAt": "2026-12-22T14:34:15.290Z",
+          "endedAt": "2026-12-22T14:34:15.292Z",
+          "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
+          "output": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
         },
         {
           "nodeId": "mission_controller",
           "kind": "agent",
           "status": "failed",
           "superstep": 1,
-          "startedAt": "2026-12-22T12:44:06.297Z",
-          "endedAt": "2026-12-22T12:44:07.016Z",
-          "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
-          "error": "Model provider gemini:gemini-flash-lite-latest failed: 429 [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 19h15m55.005011293s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"model\": \"gemini-3.5-flash-lite\",\n              \"location\": \"global\"\n            },\n            \"quotaValue\": \"500\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"69355s\"\n      }\n    ]\n  }\n}\n]"
+          "startedAt": "2026-12-22T14:34:15.296Z",
+          "endedAt": "2026-12-22T14:34:15.651Z",
+          "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
+          "error": "Model provider gemini:gemini-flash-lite-latest failed: 429 [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 17h25m46.326674892s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"location\": \"global\",\n              \"model\": \"gemini-3.5-flash-lite\"\n            },\n            \"quotaValue\": \"500\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"62746s\"\n      }\n    ]\n  }\n}\n]"
         }
       ]
     },
@@ -47,26 +47,26 @@
       "kind": "input",
       "status": "succeeded",
       "superstep": 0,
-      "startedAt": "2026-12-22T12:44:06.290Z",
-      "endedAt": "2026-12-22T12:44:06.292Z",
-      "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
-      "output": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
+      "startedAt": "2026-12-22T14:34:15.290Z",
+      "endedAt": "2026-12-22T14:34:15.292Z",
+      "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
+      "output": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
     }
   ],
   "checkpoints": [
     {
-      "id": "workflow_checkpoint_5c3513df-d341-4de0-add8-cbebbe060fe4",
+      "id": "workflow_checkpoint_150bf181-e4e1-4c0c-8de8-31016b4f9c3c",
       "phase": "after_superstep",
       "superstep": 0,
-      "createdAt": "2026-12-22T12:44:06.295Z",
+      "createdAt": "2026-12-22T14:34:15.294Z",
       "completedNodeIds": ["input"],
       "scheduledNodeIds": ["input"],
       "matchedEdgeIds": ["input-mission-controller"],
       "nextNodeIds": ["mission_controller"],
       "state": {
-        "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
+        "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
         "nodes": {
-          "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
+          "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
         },
         "steps": [
           {
@@ -74,28 +74,28 @@
             "kind": "input",
             "status": "succeeded",
             "superstep": 0,
-            "startedAt": "2026-12-22T12:44:06.290Z",
-            "endedAt": "2026-12-22T12:44:06.292Z",
-            "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
-            "output": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
+            "startedAt": "2026-12-22T14:34:15.290Z",
+            "endedAt": "2026-12-22T14:34:15.292Z",
+            "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
+            "output": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
           }
         ]
       },
       "graphFingerprint": "94a2b91364e21a46cf193f3b6652bd11db4377d245bf09019c42b5f9fb844466"
     },
     {
-      "id": "workflow_checkpoint_daa2cda7-dbd7-47ed-8965-5e020a8fff14",
+      "id": "workflow_checkpoint_b322db61-3afc-4584-90b7-4c2e812ea33e",
       "phase": "failed",
       "superstep": 1,
-      "createdAt": "2026-12-22T12:44:07.016Z",
+      "createdAt": "2026-12-22T14:34:15.652Z",
       "completedNodeIds": ["input"],
       "scheduledNodeIds": ["input", "mission_controller"],
       "matchedEdgeIds": ["input-mission-controller"],
       "nextNodeIds": [],
       "state": {
-        "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
+        "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
         "nodes": {
-          "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
+          "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
         },
         "steps": [
           {
@@ -103,20 +103,20 @@
             "kind": "input",
             "status": "succeeded",
             "superstep": 0,
-            "startedAt": "2026-12-22T12:44:06.290Z",
-            "endedAt": "2026-12-22T12:44:06.292Z",
-            "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
-            "output": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
+            "startedAt": "2026-12-22T14:34:15.290Z",
+            "endedAt": "2026-12-22T14:34:15.292Z",
+            "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
+            "output": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."
           },
           {
             "nodeId": "mission_controller",
             "kind": "agent",
             "status": "failed",
             "superstep": 1,
-            "startedAt": "2026-12-22T12:44:06.297Z",
-            "endedAt": "2026-12-22T12:44:07.016Z",
-            "input": "Autonomous Night Shift Cycle #19. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
-            "error": "Model provider gemini:gemini-flash-lite-latest failed: 429 [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 19h15m55.005011293s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"model\": \"gemini-3.5-flash-lite\",\n              \"location\": \"global\"\n            },\n            \"quotaValue\": \"500\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"69355s\"\n      }\n    ]\n  }\n}\n]"
+            "startedAt": "2026-12-22T14:34:15.296Z",
+            "endedAt": "2026-12-22T14:34:15.651Z",
+            "input": "Autonomous Night Shift Cycle #30. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.",
+            "error": "Model provider gemini:gemini-flash-lite-latest failed: 429 [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 17h25m46.326674892s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"location\": \"global\",\n              \"model\": \"gemini-3.5-flash-lite\"\n            },\n            \"quotaValue\": \"500\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"62746s\"\n      }\n    ]\n  }\n}\n]"
           }
         ]
       },
