@@ -159,7 +159,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070a10] text-slate-100">
+    <div className="min-h-screen bg-[#070a10] text-slate-100 antialiased selection:bg-cyan-500/30">
       <header className="sticky top-0 z-20 border-b border-slate-800 bg-[#090d16]/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3">
           <div>

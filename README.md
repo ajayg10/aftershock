@@ -20,6 +20,7 @@ AFTERSHOCK (NIGHTSHIFT CHAOS LAB) is an autonomous AI-powered chaos engineering 
 - **Tirion CLI** (`tirion` on `PATH`, or `TIRION_BIN` / `%LOCALAPPDATA%\Programs\tirion\tirion.exe`) authenticated with a coding provider (`tirion auth`)
 - **SonarQube Cloud** organization, project key (`ajayg10_aftershock`), and `SONAR_TOKEN`
 - **Omega Model Provider** (`OMEGA_MODEL_SPEC` + vendor API key, e.g. `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY`)
+- AI tools used: Tirion (main build tool), Claude Code (landing page UI).
 
 ## Setup & Running Locally
 
