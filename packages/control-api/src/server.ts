@@ -21,6 +21,7 @@ import { SonarQubeClient, TirionWorker, hasOmegaModelConfig } from "@aftershock/
 import { generateBaselineReport } from "@aftershock/demo-app";
 import { TelemetryCollector } from "@aftershock/observability";
 import { MissionOrchestrator, NightShiftRunner } from "@aftershock/orchestrator";
+import { computeResilienceReport, isSafeResourceId, readOmegaMissionMemory } from "./resilience.js";
 
 export interface ControlApiOptions {
   readonly config?: AppConfig;
@@ -220,6 +221,8 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
     }
   });
 
+  let cachedSonarStatus: Awaited<ReturnType<SonarQubeClient["getQualityGateReport"]>> | null = null;
+
   app.get("/api/sonarqube/status", async (_req: Request, res: Response) => {
     if (!sonar.isConfigured()) {
       res.status(200).json({
@@ -232,6 +235,7 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
     }
     try {
       const report = await sonar.getQualityGateReport();
+      cachedSonarStatus = report;
       res.status(200).json({ configured: true, ...report });
     } catch (error) {
       res.status(502).json({
@@ -239,6 +243,17 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
         error: error instanceof Error ? error.message : String(error)
       });
     }
+  });
+
+  app.get("/api/resilience", async (_req: Request, res: Response) => {
+    if (!cachedSonarStatus && sonar.isConfigured()) {
+      try {
+        cachedSonarStatus = await sonar.getQualityGateReport();
+      } catch {
+        // Keep resilience score non-blocking if SonarCloud temporarily times out
+      }
+    }
+    res.status(200).json(computeResilienceReport(config.RUNS_DIR, cachedSonarStatus));
   });
 
   app.get("/api/stream", (req: Request, res: Response) => {
@@ -285,6 +300,10 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
 
   app.get("/api/observations/:id", (req: Request, res: Response) => {
     const id = String(req.params.id ?? "");
+    if (!isSafeResourceId(id)) {
+      res.status(400).json({ error: "Invalid observation id" });
+      return;
+    }
     const path = join(config.RUNS_DIR, "observations", `${id}.json`);
     if (!existsSync(path)) {
       res.status(404).json({ error: "Observation not found" });
@@ -306,10 +325,13 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
         const cpPath = join(dir, "checkpoint.json");
         const reportPath = join(dir, "morning-report.json");
         const summaryPath = join(dir, "nightshift-summary.json");
+        const tasksDir = join(dir, "tasks");
+        const taskCount = existsSync(tasksDir) ? readdirSync(tasksDir).length : 0;
         return {
           missionId: d.name,
           hasCheckpoint: existsSync(cpPath),
           hasMorningReport: existsSync(reportPath),
+          taskCount,
           checkpoint: existsSync(cpPath) ? JSON.parse(readFileSync(cpPath, "utf8")) : null,
           morningReport: existsSync(reportPath)
             ? JSON.parse(readFileSync(reportPath, "utf8"))
@@ -318,12 +340,24 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
             ? JSON.parse(readFileSync(summaryPath, "utf8"))
             : null
         };
+      })
+      .sort((a, b) => {
+        const scoreA = (a.hasMorningReport ? 2 : 0) + (a.taskCount > 0 ? 4 : 0);
+        const scoreB = (b.hasMorningReport ? 2 : 0) + (b.taskCount > 0 ? 4 : 0);
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        const timeA = String(a.checkpoint?.savedAt ?? "");
+        const timeB = String(b.checkpoint?.savedAt ?? "");
+        return timeB.localeCompare(timeA);
       });
     res.status(200).json({ missions });
   });
 
   app.get("/api/missions/:id/details", (req: Request, res: Response) => {
     const missionId = String(req.params.id ?? "");
+    if (!isSafeResourceId(missionId)) {
+      res.status(400).json({ error: "Invalid mission id" });
+      return;
+    }
     const dir = join(config.RUNS_DIR, "missions", missionId);
     if (!existsSync(dir)) {
       res.status(404).json({ error: "Mission not found" });
@@ -360,6 +394,7 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
             })
         : [],
       logs: logs.slice(-200),
+      memoryEntries: readOmegaMissionMemory(dir, 25),
       morningReportMarkdown: existsSync(mdPath) ? readFileSync(mdPath, "utf8") : null
     });
   });
