@@ -21,6 +21,23 @@ import {
 
 const execFileAsync = promisify(execFile);
 
+const PLANNABLE_PAIRS: ReadonlyArray<{ targetService: TargetService; failureType: FailureType }> = [
+  { targetService: "postgres", failureType: "db-unavailable" },
+  { targetService: "api-gateway", failureType: "service-restart" },
+  { targetService: "user-service", failureType: "service-restart" },
+  { targetService: "order-service", failureType: "service-restart" },
+  { targetService: "postgres", failureType: "service-restart" },
+  { targetService: "api-gateway", failureType: "api-latency" },
+  { targetService: "user-service", failureType: "api-latency" },
+  { targetService: "order-service", failureType: "api-latency" },
+  { targetService: "api-gateway", failureType: "network-jitter" },
+  { targetService: "user-service", failureType: "network-jitter" },
+  { targetService: "order-service", failureType: "network-jitter" },
+  { targetService: "api-gateway", failureType: "resource-pressure" },
+  { targetService: "user-service", failureType: "resource-pressure" },
+  { targetService: "order-service", failureType: "resource-pressure" }
+];
+
 export interface MissionToolContext {
   readonly missionId: string;
   readonly missionDir: string;
@@ -50,6 +67,8 @@ export interface VerificationGateResult {
   readonly recoveryTimeMs: number | null;
   readonly verified: boolean;
   readonly rejectionReasons: readonly string[];
+  readonly experimentId?: string;
+  readonly fixApplied?: boolean;
 }
 
 function asJson(value: unknown): JsonValue {
@@ -174,7 +193,14 @@ export function createChaosLabTools(ctx: MissionToolContext) {
     description: "List previously executed chaos experiments so the planner avoids redundant runs.",
     inputSchema: {},
     execute: () => {
-      const history = ctx.chaosEngine.listHistory().map((rec) => ({
+      const fullHistory = ctx.chaosEngine.listHistory();
+      const testedKeys = new Set(
+        fullHistory.map((rec) => `${rec.plan.targetService}:${rec.plan.failureType}`)
+      );
+      const untestedPairs = PLANNABLE_PAIRS.filter(
+        (pair) => !testedKeys.has(`${pair.targetService}:${pair.failureType}`)
+      );
+      const history = fullHistory.map((rec) => ({
         experimentId: rec.plan.experimentId,
         targetService: rec.plan.targetService,
         failureType: rec.plan.failureType,
@@ -183,7 +209,7 @@ export function createChaosLabTools(ctx: MissionToolContext) {
         state: rec.state,
         startedAt: rec.startedAt
       }));
-      return asJson({ count: history.length, experiments: history.slice(0, 25) });
+      return asJson({ count: history.length, experiments: history.slice(0, 25), untestedPairs });
     }
   });
 
@@ -363,6 +389,12 @@ export function createChaosLabTools(ctx: MissionToolContext) {
         `4. Run npm run build and npm test to verify your changes compile and pass locally.`
       ].join("\n");
 
+      await execFileAsync("git", ["checkout", "--", "packages/demo-app"], {
+        cwd: repoRoot,
+        timeout: 10_000,
+        windowsHide: true
+      }).catch(() => undefined);
+
       ctx.appendLog("tirion_invoked", { taskId, incidentId });
       const result = await ctx.tirion.runTask({
         taskId,
@@ -399,14 +431,19 @@ export function createChaosLabTools(ctx: MissionToolContext) {
       "Independently verify a recovery attempt by running tests, SonarQube Cloud analysis, rebuilding the demo container, and replaying the original chaos experiment.",
     inputSchema: {
       taskId: { type: "string" },
-      experimentId: { type: "string" },
-      rollbackOnFailure: { type: "boolean" }
+      experimentId: { type: "string" }
     },
     execute: async (input: JsonObject) => {
       const taskId = String(input.taskId ?? "");
       const experimentId = String(input.experimentId ?? "");
-      const rollbackOnFailure = input.rollbackOnFailure !== false;
       const rejectionReasons: string[] = [];
+      const fixApplied = await execFileAsync(
+        "git",
+        ["diff", "--name-only", "--", "packages/demo-app"],
+        { cwd: repoRoot, timeout: 10_000, windowsHide: true }
+      )
+        .then(({ stdout }) => stdout.trim().length > 0)
+        .catch(() => false);
 
       const origExp = ctx.chaosEngine.getExperiment(experimentId);
       const origObsPath = join(ctx.config.RUNS_DIR, "observations", `${experimentId}.json`);
@@ -498,12 +535,16 @@ export function createChaosLabTools(ctx: MissionToolContext) {
       }
 
       const verified = testRes.ok && sonarStatus === "OK" && rejectionReasons.length === 0;
-      if (!verified && rollbackOnFailure) {
-        await execFileAsync("git", ["checkout", "--", "packages/demo-app"], {
-          cwd: repoRoot,
-          timeout: 10_000,
-          windowsHide: true
-        }).catch(() => undefined);
+      if (fixApplied) {
+        await execFileAsync(
+          "git",
+          verified ? ["add", "packages/demo-app"] : ["checkout", "--", "packages/demo-app"],
+          {
+            cwd: repoRoot,
+            timeout: 10_000,
+            windowsHide: true
+          }
+        ).catch(() => undefined);
       }
 
       const result: VerificationGateResult = {
@@ -521,7 +562,9 @@ export function createChaosLabTools(ctx: MissionToolContext) {
         afterFailedRequests,
         recoveryTimeMs,
         verified,
-        rejectionReasons
+        rejectionReasons,
+        experimentId,
+        fixApplied
       };
 
       writeFileSync(join(verificationsDir, `${taskId}.json`), JSON.stringify(result, null, 2));

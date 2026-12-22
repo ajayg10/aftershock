@@ -160,9 +160,7 @@ export function ServiceTopologyScreen({ telemetry, activeExperiment, resilience 
         <div className="rounded-xl border border-slate-800 bg-[#0d131f] p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-semibold text-slate-100">
-                24-Vector Fault Coverage Matrix
-              </h2>
+              <h2 className="text-lg font-semibold text-slate-100">Fault Coverage Matrix</h2>
               <p className="text-xs text-slate-400">
                 Tested {resilience.scorecard.testedVectors}/{resilience.scorecard.totalVectors}{" "}
                 attack vectors across all 4 services & 6 fault categories (click any cell to inspect
@@ -208,7 +206,9 @@ export function ServiceTopologyScreen({ telemetry, activeExperiment, resilience 
                                   ? "INCIDENT"
                                   : cell.status === "ROLLED_BACK"
                                     ? "ROLLED BACK"
-                                    : "UNTESTED"}
+                                    : cell.status === "NOT_APPLICABLE"
+                                      ? "—"
+                                      : "UNTESTED"}
                             </div>
                             <div className="mt-0.5 text-[10px] opacity-80">
                               {cell.experimentCount > 0 ? `${cell.experimentCount} runs` : "—"}

@@ -158,7 +158,7 @@ describe("resilience matrix, scorecard & Omega SQLite memory API", () => {
     const resApi = await fetch(`http://127.0.0.1:${srv.port}/api/resilience`);
     expect(resApi.status).toBe(200);
     const resJson = (await resApi.json()) as { scorecard: { totalVectors: number } };
-    expect(resJson.scorecard.totalVectors).toBe(24);
+    expect(resJson.scorecard.totalVectors).toBe(15);
 
     const detApi = await fetch(`http://127.0.0.1:${srv.port}/api/missions/m-res-1/details`);
     expect(detApi.status).toBe(200);
