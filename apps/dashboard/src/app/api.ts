@@ -1,13 +1,3 @@
-export type ScreenId =
-  | "mission-control"
-  | "topology"
-  | "experiments"
-  | "observability"
-  | "incidents"
-  | "verification"
-  | "history"
-  | "report";
-
 export interface ServiceSample {
   service: "api-gateway" | "user-service" | "order-service" | "postgres";
   healthy: boolean;
@@ -44,6 +34,7 @@ export interface ReadinessResponse {
   dryRunMode: boolean;
   killSwitchEngaged: boolean;
   activeExperimentId: string | null;
+  runningMissionId: string | null;
   integrations: {
     omega: { package: string; modelConfigured: boolean };
     tirion: { available: boolean; binary: string; version?: string; error?: string };
@@ -79,6 +70,14 @@ export interface MissionSummary {
   missionId: string;
   hasCheckpoint: boolean;
   hasMorningReport: boolean;
+  taskCount: number;
+  nightshiftSummary: {
+    startedAt: string;
+    endedAt: string;
+    cyclesCompleted: number;
+    cyclesFailed: number;
+    aborted: boolean;
+  } | null;
   checkpoint: {
     workflowRunId: string;
     savedAt: string;
@@ -117,6 +116,8 @@ export interface MissionDetails {
     confirmedFindings: string[];
     hypotheses: string[];
     comparison?: {
+      targetService: string;
+      failureType: string;
       baselineErrorRate: number;
       chaosErrorRate: number;
       baselineP95LatencyMs: number;
@@ -134,6 +135,8 @@ export interface MissionDetails {
   }>;
   verifications: Array<{
     taskId: string;
+    experimentId?: string;
+    fixApplied?: boolean;
     testsPassed: boolean;
     sonarStatus: string;
     sonarNewBugs: number;
@@ -150,6 +153,8 @@ export interface MissionDetails {
   }>;
   tasks: Array<{
     taskId: string;
+    experimentId?: string;
+    durationMs?: number;
     exitCode?: number;
     sessionId?: string;
     finalText?: string;
@@ -227,6 +232,31 @@ export interface SonarStatusResponse {
   error?: string;
 }
 
+export interface Data {
+  ready: ReadinessResponse | null;
+  telemetry: TelemetrySnapshot | null;
+  history: TelemetrySnapshot[];
+  experiments: ExperimentRecord[];
+  activeId: string | null;
+  missions: MissionSummary[];
+  mission: MissionSummary | undefined;
+  details: MissionDetails | null;
+  sonar: SonarStatusResponse | null;
+  resilience: ResilienceReport | null;
+  logs: LiveLog[];
+  loaded: boolean;
+  busy: boolean;
+  act: (action: () => Promise<unknown>) => Promise<void>;
+}
+
+export interface LiveLog {
+  service: string;
+  timestamp: string;
+  level: string;
+  statusCode?: number;
+  msg: string;
+}
+
 async function jsonFetch<T>(path: `/${string}`, init?: RequestInit): Promise<T> {
   if (!path.startsWith("/") || path.startsWith("//") || path.includes("://")) {
     throw new Error(`Invalid relative API path: ${path}`);
@@ -238,14 +268,19 @@ async function jsonFetch<T>(path: `/${string}`, init?: RequestInit): Promise<T> 
   const res = await fetch(`${resolved.pathname}${resolved.search}`, init);
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(body || `HTTP ${res.status}`);
+    let message = body || `HTTP ${res.status}`;
+    try {
+      message = (JSON.parse(body) as { error?: string }).error ?? message;
+    } catch {
+      message = body || `HTTP ${res.status}`;
+    }
+    throw new Error(message);
   }
   return (await res.json()) as T;
 }
 
 export const api = {
   getReady: () => jsonFetch<ReadinessResponse>("/ready"),
-  getTelemetry: () => jsonFetch<TelemetrySnapshot>("/api/telemetry"),
   getExperiments: () =>
     jsonFetch<{
       activeExperimentId: string | null;
@@ -273,29 +308,22 @@ export const api = {
   getMissions: () => jsonFetch<{ missions: MissionSummary[] }>("/api/missions"),
   getMissionDetails: (id: string) =>
     jsonFetch<MissionDetails>(`/api/missions/${encodeURIComponent(id)}/details`),
-  startMission: (payload: { missionId?: string; durationHours?: number; maxCycles?: number }) =>
+  startMission: (payload: {
+    missionId?: string;
+    durationHours?: number;
+    maxCycles?: number;
+    pauseSeconds?: number;
+  }) =>
     jsonFetch<{ started: boolean; missionId: string }>("/api/missions/start", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload)
     }),
-  getObservations: () =>
-    jsonFetch<{ observations: Array<Record<string, unknown>> }>("/api/observations"),
+  getEvidence: (id: string) =>
+    jsonFetch<{ manifestSha256: string }>(`/api/missions/${encodeURIComponent(id)}/evidence`),
   getLogs: (limit = 60) => {
     const bounded = Math.max(1, Math.min(500, Math.trunc(Number(limit) || 60)));
-    return jsonFetch<{
-      logs: Array<{
-        service: string;
-        timestamp: string;
-        level: string;
-        correlationId?: string;
-        requestId?: string;
-        experimentId?: string;
-        statusCode?: number;
-        msg: string;
-        errorMessage?: string;
-      }>;
-    }>(`/api/logs?limit=${bounded}`);
+    return jsonFetch<{ logs: LiveLog[] }>(`/api/logs?limit=${bounded}`);
   },
   resumeMission: (id: string) =>
     jsonFetch<{ resuming: boolean; missionId: string }>(
@@ -304,5 +332,7 @@ export const api = {
     ),
   getSonarStatus: () => jsonFetch<SonarStatusResponse>("/api/sonarqube/status"),
   getResilience: () => jsonFetch<ResilienceReport>("/api/resilience"),
-  runBaseline: () => jsonFetch<Record<string, unknown>>("/api/baseline/run", { method: "POST" })
+  runBaseline: () => jsonFetch<Record<string, unknown>>("/api/baseline/run", { method: "POST" }),
+  getDrill: () => jsonFetch<{ running: boolean; error: string | null }>("/api/drill"),
+  runDrill: () => jsonFetch<{ started: boolean }>("/api/drill", { method: "POST" })
 };

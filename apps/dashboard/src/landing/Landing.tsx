@@ -6,6 +6,7 @@ import { Flip } from "gsap/Flip";
 import { InertiaPlugin } from "gsap/InertiaPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
+import "../tokens.css";
 import "./landing.css";
 import { page } from "./content";
 import { Faults } from "./sections/Faults";

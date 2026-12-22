@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scriptedModel } from "@future-agi/omega-core/testing";
@@ -215,6 +215,10 @@ async function runParent() {
 
   child.kill("SIGKILL");
   await exitPromise;
+  appendFileSync(
+    join(missionDir, "mission.log.jsonl"),
+    `${JSON.stringify({ timestamp: new Date().toISOString(), missionId: MISSION_ID, event: "process_killed", pid: child.pid })}\n`
+  );
 
   const orch = new MissionOrchestrator(config, MISSION_ID, {
     modelProvider: createDrillModel({ hangOnAgent: undefined })

@@ -75,16 +75,17 @@ AFTERSHOCK (NIGHTSHIFT CHAOS LAB) is an autonomous AI-powered chaos engineering 
    npm run nightshift -- resume --mission-id <missionId>
    ```
 
-## Dashboard Screens (8 Views)
+## Dashboard Routes
 
-1. **Mission Control** — Live mission status, 8-agent Omega workflow state, sponsor integration readiness, emergency kill switch.
-2. **Service Topology** — Live dependency graph (`api-gateway`, `chaos-proxy`, `user-service`, `order-service`, `postgres`) with failure propagation highlights.
-3. **Experiment Lab** — Configure and trigger all 6 controlled fault types (`db-unavailable`, `api-latency`, `network-jitter`, `service-restart`, `resource-pressure`, `sequential-chain`).
-4. **Live Observability** — Real-time SSE latency/error chart, service metrics, and Docker container CPU/memory usage.
-5. **Incident Room** — Evidence-backed diagnosis separating confirmed findings from hypotheses.
-6. **Recovery Verification** — Tirion CLI execution output, `git diff`, regression test status, SonarQube Cloud Quality Gate, and before-vs-after replay deltas.
-7. **Mission History** — Persisted experiment audit trail, superstep checkpoints, and boot reconciliation logs.
-8. **Morning Report** — Executive summary, verified improvements, unresolved risks, and Markdown report artifact.
+| Route           | Question it answers                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `/app`          | What is happening right now? Services, agents, resilience score, last events.                |
+| `/app/coverage` | What have we tried to break? The 4 services by 6 faults matrix, with a run button per cell.  |
+| `/app/fixes`    | What was fixed, and who checked it? One row per incident, from fault to kept or rolled back. |
+| `/app/crew`     | What did the agents do and remember? Steps, resumes and Omega's memory.                      |
+| `/app/plug`     | What if the process dies? A live pull-the-plug drill (`POST /api/drill`).                    |
+| `/app/live`     | What do the services report? Latency, errors, containers and logs.                           |
+| `/app/report`   | What do I need to know this morning? A printable report and an evidence manifest download.   |
 
 ## Testing & Verification
 
