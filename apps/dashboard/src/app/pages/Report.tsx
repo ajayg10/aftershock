@@ -107,7 +107,7 @@ export function Report({ d }: { d: Data }) {
       )}
       <div className="noprint actions">
         <button className="btn solid" onClick={read}>
-          {reading ? "Stop" : "Read it to me"}
+          {reading ? "Stop" : "Hear the summary"}
         </button>
         <button className="btn" onClick={() => void download()} disabled={d.busy}>
           Download evidence
