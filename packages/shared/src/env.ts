@@ -7,6 +7,7 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   CONTROL_API_PORT: z.coerce.number().int().min(0).max(65535).default(4100),
+  CORS_ALLOWED_ORIGINS: z.string().optional(),
   RUNS_DIR: z.string().min(1).default("./runs"),
 
   // Safety defaults

@@ -41,13 +41,19 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
   const chaosEngine = options.chaosEngine ?? new ChaosEngine(config);
   const telemetry = new TelemetryCollector(config);
 
+  const extraOrigins = (config.CORS_ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+
   const allowedOrigins = new Set([
     `http://127.0.0.1:${config.CONTROL_API_PORT}`,
     `http://localhost:${config.CONTROL_API_PORT}`,
     "http://127.0.0.1:4100",
     "http://localhost:4100",
     "http://127.0.0.1:5173",
-    "http://localhost:5173"
+    "http://localhost:5173",
+    ...extraOrigins
   ]);
 
   const app = express();
