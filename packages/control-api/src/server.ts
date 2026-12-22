@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import type { Server } from "node:http";
 import { join, resolve } from "node:path";
@@ -22,6 +24,85 @@ import { generateBaselineReport } from "@aftershock/demo-app";
 import { TelemetryCollector } from "@aftershock/observability";
 import { MissionOrchestrator, NightShiftRunner } from "@aftershock/orchestrator";
 import { computeResilienceReport, isSafeResourceId, readOmegaMissionMemory } from "./resilience.js";
+
+const DRILL_ID = "pull-the-plug-drill";
+const GRACE_MS = 15 * 60_000;
+const sha256 = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
+
+function readLog(path: string): Array<Record<string, unknown>> {
+  if (!existsSync(path)) return [];
+  return readFileSync(path, "utf8")
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .flatMap((line) => {
+      try {
+        return [JSON.parse(line) as Record<string, unknown>];
+      } catch {
+        return [];
+      }
+    });
+}
+
+export function findRunningMission(runsDir: string, now = Date.now()): string | null {
+  const missionsDir = join(runsDir, "missions");
+  if (!existsSync(missionsDir)) return null;
+  for (const entry of readdirSync(missionsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === DRILL_ID) continue;
+    const log = readLog(join(missionsDir, entry.name, "mission.log.jsonl"));
+    const last = log.at(-1);
+    if (!last || last.event === "nightshift_completed") continue;
+    const pause = Number(log.findLast((e) => e.event === "nightshift_started")?.cyclePauseMs ?? 0);
+    if (
+      now - Date.parse(String(last.timestamp)) <
+      GRACE_MS + (Number.isFinite(pause) ? pause : 0)
+    ) {
+      return entry.name;
+    }
+  }
+  return null;
+}
+
+function slimCheckpoint(cp: {
+  workflowRunId: string;
+  savedAt: string;
+  checkpoint: {
+    superstep: number;
+    phase: string;
+    completedNodeIds: string[];
+    nextNodeIds: string[];
+  };
+}) {
+  const { superstep, phase, completedNodeIds, nextNodeIds } = cp.checkpoint;
+  return {
+    workflowRunId: cp.workflowRunId,
+    savedAt: cp.savedAt,
+    checkpoint: { superstep, phase, completedNodeIds, nextNodeIds }
+  };
+}
+
+export function buildEvidenceManifest(missionId: string, dir: string) {
+  const walk = (sub: string): string[] =>
+    readdirSync(join(dir, sub), { withFileTypes: true }).flatMap((e) => {
+      const rel = sub ? `${sub}/${e.name}` : e.name;
+      return e.isDirectory() ? walk(rel) : [rel];
+    });
+  const files = walk("")
+    .filter((path) => !path.split("/").at(-1)!.includes(".sqlite"))
+    .sort()
+    .map((path) => {
+      const bytes = Buffer.from(
+        readFileSync(join(dir, path)).toString("latin1").replace(/\r\n/g, "\n"),
+        "latin1"
+      );
+      return { path, size: bytes.length, sha256: sha256(bytes) };
+    });
+  return {
+    missionId,
+    generatedAt: new Date().toISOString(),
+    files,
+    manifestSha256: sha256(JSON.stringify(files))
+  };
+}
 
 export interface ControlApiOptions {
   readonly config?: AppConfig;
@@ -56,6 +137,16 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
     "http://localhost:5173",
     ...extraOrigins
   ]);
+
+  let drillRunning = false;
+  let drillError: string | null = null;
+  const busy = (res: Response): boolean => {
+    const missionId = findRunningMission(config.RUNS_DIR);
+    if (missionId) {
+      res.status(409).json({ error: `Mission ${missionId} is running.`, missionId });
+    }
+    return missionId !== null;
+  };
 
   const app = express();
   app.disable("x-powered-by");
@@ -111,6 +202,7 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
       dryRunMode: !config.CHAOS_ARMED,
       killSwitchEngaged: chaosEngine.safetyGuard.isKillSwitchEngaged(),
       activeExperimentId: chaosEngine.getActiveExperimentId(),
+      runningMissionId: findRunningMission(config.RUNS_DIR),
       integrations: {
         omega: {
           package: "@future-agi/omega-core",
@@ -150,6 +242,7 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
   });
 
   app.post("/api/experiments", async (req: Request, res: Response) => {
+    if (busy(res)) return;
     try {
       const parsed = ExperimentRequestSchema.parse(req.body);
       const started = await chaosEngine.startExperiment(parsed);
@@ -210,6 +303,7 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
   });
 
   app.post("/api/baseline/run", async (_req: Request, res: Response) => {
+    if (busy(res)) return;
     try {
       const report = await generateBaselineReport({
         outDir: join(config.RUNS_DIR, "baseline"),
@@ -332,7 +426,9 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
           hasCheckpoint: existsSync(cpPath),
           hasMorningReport: existsSync(reportPath),
           taskCount,
-          checkpoint: existsSync(cpPath) ? JSON.parse(readFileSync(cpPath, "utf8")) : null,
+          checkpoint: existsSync(cpPath)
+            ? slimCheckpoint(JSON.parse(readFileSync(cpPath, "utf8")))
+            : null,
           morningReport: existsSync(reportPath)
             ? JSON.parse(readFileSync(reportPath, "utf8"))
             : null,
@@ -370,13 +466,9 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
         .filter((f) => f.endsWith(".json"))
         .map((f) => JSON.parse(readFileSync(join(subDir, f), "utf8")));
     };
-    const logPath = join(dir, "mission.log.jsonl");
-    const logs = existsSync(logPath)
-      ? readFileSync(logPath, "utf8")
-          .split(/\r?\n/)
-          .filter((l) => l.trim().length > 0)
-          .map((l) => JSON.parse(l))
-      : [];
+    const logs = readLog(join(dir, "mission.log.jsonl")).filter(
+      (e) => e.event !== "checkpoint_persisted"
+    );
     const mdPath = join(dir, "MORNING_REPORT.md");
     res.status(200).json({
       missionId,
@@ -393,13 +485,75 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
                 : { taskId: d.name };
             })
         : [],
-      logs: logs.slice(-200),
-      memoryEntries: readOmegaMissionMemory(dir, 25),
+      logs,
+      memoryEntries: readOmegaMissionMemory(dir, 100),
       morningReportMarkdown: existsSync(mdPath) ? readFileSync(mdPath, "utf8") : null
     });
   });
 
+  app.get("/api/missions/:id/evidence", (req: Request, res: Response) => {
+    const missionId = String(req.params.id ?? "");
+    const dir = join(config.RUNS_DIR, "missions", missionId);
+    if (!isSafeResourceId(missionId) || !existsSync(dir)) {
+      res.status(404).json({ error: "Mission not found" });
+      return;
+    }
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${missionId}-evidence-manifest.json"`
+    );
+    res.status(200).json(buildEvidenceManifest(missionId, dir));
+  });
+
+  app.get("/api/drill", (_req: Request, res: Response) => {
+    res.status(200).json({ running: drillRunning, error: drillError });
+  });
+
+  app.post("/api/drill", async (_req: Request, res: Response) => {
+    if (busy(res)) return;
+    const sample = await telemetry.sampleServices().catch(() => null);
+    const refusal = !config.CHAOS_ARMED
+      ? "CHAOS_ARMED is false. Set CHAOS_ARMED=true in .env and restart the Control API."
+      : chaosEngine.safetyGuard.isKillSwitchEngaged()
+        ? "The kill switch is on. Clear the stop first."
+        : chaosEngine.getActiveExperimentId()
+          ? "An experiment is active."
+          : drillRunning
+            ? "A drill is already running."
+            : !sample?.services.every((s) => s.healthy)
+              ? "The demo services aren't running. The drill needs them healthy, and it replaces the last recorded drill."
+              : null;
+    if (refusal) {
+      res.status(409).json({ error: refusal });
+      return;
+    }
+    drillRunning = true;
+    drillError = null;
+    let stderr = "";
+    const child = spawn(process.execPath, ["scripts/pull-the-plug-drill.mjs"], {
+      cwd: findRepoRoot(),
+      env: { ...process.env, RUNS_DIR: config.RUNS_DIR },
+      stdio: ["ignore", "ignore", "pipe"],
+      windowsHide: true
+    });
+    child.stderr.on("data", (chunk: Buffer) => {
+      stderr = (stderr + chunk.toString()).slice(-1000);
+    });
+    const finish = (failure: string | null) => {
+      if (!drillRunning) return;
+      drillRunning = false;
+      drillError = failure;
+      if (failure) logger.error({ failure }, "Pull-the-plug drill failed");
+    };
+    child.once("error", (err) => finish(err.message));
+    child.once("exit", (code) =>
+      finish(code === 0 ? null : stderr.trim() || `The drill exited with code ${code}.`)
+    );
+    res.status(202).json({ started: true });
+  });
+
   app.post("/api/missions/start", async (req: Request, res: Response) => {
+    if (busy(res)) return;
     if (!hasOmegaModelConfig(config)) {
       res.status(400).json({
         error:
@@ -407,19 +561,27 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
       });
       return;
     }
-    const body = req.body as { missionId?: string; durationHours?: number; maxCycles?: number };
+    const body = req.body as {
+      missionId?: string;
+      durationHours?: number;
+      maxCycles?: number;
+      pauseSeconds?: number;
+    };
+    const pauseSeconds = Number(body.pauseSeconds);
     const missionId = body.missionId ?? `mission-${Date.now()}`;
     const durationMs = Math.max(60_000, Number(body.durationHours ?? 6) * 60 * 60 * 1000);
     const runner = new NightShiftRunner(config);
     void runner.run({
       missionId,
       durationMs,
+      ...(Number.isFinite(pauseSeconds) ? { cyclePauseMs: Math.max(0, pauseSeconds * 1000) } : {}),
       ...(body.maxCycles !== undefined ? { maxCycles: body.maxCycles } : {})
     });
     res.status(202).json({ started: true, missionId, durationMs });
   });
 
   app.post("/api/missions/:id/resume", async (req: Request, res: Response) => {
+    if (busy(res)) return;
     if (!hasOmegaModelConfig(config)) {
       res.status(400).json({ error: "OMEGA_MODEL_SPEC must be configured in .env to resume." });
       return;

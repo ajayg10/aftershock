@@ -9,7 +9,7 @@ import {
   isSafeResourceId,
   readOmegaMissionMemory
 } from "../resilience.js";
-import { startControlApiServer } from "../server.js";
+import { buildEvidenceManifest, findRunningMission, startControlApiServer } from "../server.js";
 
 const cleanups: Array<() => Promise<void> | void> = [];
 
@@ -164,6 +164,101 @@ describe("resilience matrix, scorecard & Omega SQLite memory API", () => {
     expect(detApi.status).toBe(200);
     const detJson = (await detApi.json()) as { memoryEntries: Array<{ id: string }> };
     expect(detJson.memoryEntries).toHaveLength(1);
+  });
+
+  it("detects a running night shift, including during a long pause", () => {
+    const runsDir = mkdtempSync(join(tmpdir(), "aftershock-guard-"));
+    cleanups.push(() => rmSync(runsDir, { recursive: true, force: true }));
+    const log = (id: string, events: Array<Record<string, unknown>>) => {
+      mkdirSync(join(runsDir, "missions", id), { recursive: true });
+      writeFileSync(
+        join(runsDir, "missions", id, "mission.log.jsonl"),
+        events.map((e) => JSON.stringify(e)).join("\n")
+      );
+    };
+    const at = (minutes: number) => new Date(Date.UTC(2026, 11, 22, 12, minutes)).toISOString();
+    const now = Date.UTC(2026, 11, 22, 14, 0);
+
+    log("pull-the-plug-drill", [{ timestamp: at(119), event: "mission_cycle_started" }]);
+    log("done", [{ timestamp: at(119), event: "nightshift_completed" }]);
+    expect(findRunningMission(runsDir, now)).toBeNull();
+
+    log("live", [{ timestamp: at(110), event: "mission_cycle_started" }]);
+    expect(findRunningMission(runsDir, now)).toBe("live");
+
+    const started = { event: "nightshift_started", cyclePauseMs: 40 * 60_000 };
+    log("live", [
+      { timestamp: at(0), ...started },
+      { timestamp: at(70), event: "nightshift_cycle_failed_status" }
+    ]);
+    expect(findRunningMission(runsDir, now)).toBe("live");
+    log("live", [{ timestamp: at(70), event: "mission_cycle_finished" }]);
+    expect(findRunningMission(runsDir, now)).toBeNull();
+  });
+
+  it("refuses the drill when not armed and returns a lighter missions list", async () => {
+    const runsDir = mkdtempSync(join(tmpdir(), "aftershock-api-"));
+    cleanups.push(() => rmSync(runsDir, { recursive: true, force: true }));
+    const dir = join(runsDir, "missions", "m-1");
+    mkdirSync(dir, { recursive: true });
+    const checkpoint = { superstep: 2, phase: "x", completedNodeIds: ["a"], nextNodeIds: ["b"] };
+    writeFileSync(
+      join(dir, "checkpoint.json"),
+      JSON.stringify({
+        workflowRunId: "w",
+        savedAt: "t",
+        checkpoint: { ...checkpoint, state: "x".repeat(5000) }
+      })
+    );
+    const config = loadConfig({
+      env: { CONTROL_API_PORT: "0", RUNS_DIR: runsDir, CHAOS_ARMED: "false" }
+    });
+    const srv = await startControlApiServer({ config });
+    cleanups.push(srv.close);
+    const base = `http://127.0.0.1:${srv.port}`;
+
+    const drill = await fetch(`${base}/api/drill`, { method: "POST" });
+    expect(drill.status).toBe(409);
+    expect(((await drill.json()) as { error: string }).error).toContain("CHAOS_ARMED");
+    expect(await (await fetch(`${base}/api/drill`)).json()).toEqual({
+      running: false,
+      error: null
+    });
+
+    const body = (await (await fetch(`${base}/api/missions`)).json()) as {
+      missions: Array<{ checkpoint: unknown }>;
+    };
+    expect(body.missions[0]?.checkpoint).toEqual({ workflowRunId: "w", savedAt: "t", checkpoint });
+  });
+
+  it("builds the same evidence manifest for CRLF and LF files", async () => {
+    const make = (eol: string) => {
+      const runsDir = mkdtempSync(join(tmpdir(), "aftershock-ev-"));
+      cleanups.push(() => rmSync(runsDir, { recursive: true, force: true }));
+      const dir = join(runsDir, "missions", "m-ev");
+      mkdirSync(join(dir, "tasks"), { recursive: true });
+      writeFileSync(join(dir, "mission.log.jsonl"), `a${eol}b${eol}`);
+      writeFileSync(join(dir, "tasks", "fix.patch"), `x${eol}y`);
+      writeFileSync(join(dir, "memory.sqlite"), "skip");
+      return { runsDir, dir };
+    };
+    const crlf = make("\r\n");
+    const lf = make("\n");
+    const first = buildEvidenceManifest("m-ev", crlf.dir);
+    expect(first.manifestSha256).toBe(buildEvidenceManifest("m-ev", lf.dir).manifestSha256);
+    expect(first.files.map((f) => f.path)).toEqual(["mission.log.jsonl", "tasks/fix.patch"]);
+
+    const config = loadConfig({ env: { CONTROL_API_PORT: "0", RUNS_DIR: crlf.runsDir } });
+    const srv = await startControlApiServer({ config });
+    cleanups.push(srv.close);
+    const base = `http://127.0.0.1:${srv.port}/api/missions`;
+    const res = await fetch(`${base}/m-ev/evidence`);
+    expect(res.headers.get("content-disposition")).toContain("m-ev-evidence-manifest.json");
+    expect(((await res.json()) as { manifestSha256: string }).manifestSha256).toBe(
+      first.manifestSha256
+    );
+    expect((await fetch(`${base}/..%2Fx/evidence`)).status).toBe(404);
+    expect((await fetch(`${base}/nope/evidence`)).status).toBe(404);
   });
 
   it("handles empty runs directories, missing memory DB, and incident-detected cells", () => {

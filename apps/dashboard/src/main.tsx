@@ -21,9 +21,7 @@ const Page = lazy(() =>
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Suspense
-      fallback={<div className={`min-h-screen ${isApp ? "bg-[#070a10]" : "bg-[#17201b]"}`} />}
-    >
+    <Suspense fallback={<div className="min-h-screen bg-[#17201b]" />}>
       <Page />
     </Suspense>
   </StrictMode>
