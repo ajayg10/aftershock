@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Data } from "../api";
 import { clock, failures, fixRows, namer, runStats, timeline, tirionReason } from "../derive";
 import { waiting } from "../ui";
 
 export function Report({ d }: { d: Data }) {
   const [reading, setReading] = useState(false);
-  useEffect(() => () => speechSynthesis.cancel(), []);
+  const turn = useRef(0);
+  useEffect(() => {
+    speechSynthesis.getVoices();
+    return () => speechSynthesis.cancel();
+  }, []);
   const { details, mission } = d;
   if (!details || !mission) {
     return <h1 className="title">{waiting(d)}</h1>;
@@ -28,15 +32,54 @@ export function Report({ d }: { d: Data }) {
     ...(mission.morningReport?.unresolvedRisks ?? []),
     ...rows.filter((r) => r.kind === "rejected").map((r) => `${r.title}. ${r.verdict}`)
   ];
-  const spoken = `${headline} ${needs.length ? `Needs you. ${needs.slice(0, 6).join(" ")}` : "Nothing needs you."}`;
+  const say = (n: number, one: string, many = `${one}s`) => `${n || "no"} ${n === 1 ? one : many}`;
+  const rejected = [...new Set(rows.filter((r) => r.kind === "rejected").map((r) => r.title))];
+  const needed = rows.filter((r) => r.incident.actionRequired || r.kind === "rejected").length;
+  const spoken = [
+    "Here is the morning report.",
+    total
+      ? `The shift ${stats.hours >= 1 ? `ran for ${say(stats.hours, "hour")} and ` : ""}tried ${say(total, "cycle")}. ${stats.completed || "None"} finished and ${stats.failed || "none"} failed.`
+      : "This mission recorded no finished or failed cycles.",
+    rows.length
+      ? `It found ${say(rows.length, "incident")}, and ${needed || "none"} needed action.`
+      : "It recorded no incidents.",
+    brokenTirion.length ? `Tirion failed ${say(brokenTirion.length, "time")}.` : "",
+    kept ? `${say(kept, "fix was", "fixes were")} kept.` : "No fixes were kept.",
+    rejected.length
+      ? `Please look at ${rejected.length > 3 ? `${rejected.length} rejected checks` : rejected.join(", and ")}.`
+      : "",
+    "The details are on this page."
+  ]
+    .filter(Boolean)
+    .map((line) => line.replace(/\bapi\b/g, "A P I").replace(/(\w)-(?=\w)/g, "$1 "));
   const live = d.sonar?.configured && !d.sonar.error ? `${d.sonar.status} (live)` : null;
 
   const read = () => {
-    if (reading) return speechSynthesis.cancel();
-    const speech = new SpeechSynthesisUtterance(spoken);
-    speech.onend = speech.onerror = () => setReading(false);
+    if (reading) {
+      turn.current += 1;
+      setReading(false);
+      return speechSynthesis.cancel();
+    }
+    const mine = ++turn.current;
+    const voice = speechSynthesis
+      .getVoices()
+      .find((v) => v.lang.startsWith("en") && /natural|google/i.test(v.name));
     setReading(true);
-    speechSynthesis.speak(speech);
+    spoken.forEach((line, i) => {
+      const speech = new SpeechSynthesisUtterance(line);
+      speech.rate = 0.95;
+      if (voice) speech.voice = voice;
+      speech.onend = () => {
+        if (mine === turn.current && i === spoken.length - 1) setReading(false);
+      };
+      speech.onerror = () => {
+        if (mine !== turn.current) return;
+        turn.current += 1;
+        setReading(false);
+        speechSynthesis.cancel();
+      };
+      speechSynthesis.speak(speech);
+    });
   };
 
   const download = () =>
