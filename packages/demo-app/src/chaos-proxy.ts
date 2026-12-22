@@ -52,13 +52,20 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
   const pgPort = options.pgTargetPort ?? Number(process.env.PG_TARGET_PORT ?? 5432);
 
   const rules = new Map<string, ChaosFaultRule>();
+  /** How many requests/connections each live rule really faulted; lets callers prove injection. */
+  const injectedCounts = new Map<string, number>();
   const activePgSockets = new Set<Socket>();
+
+  function recordInjection(rule: ChaosFaultRule): void {
+    injectedCounts.set(rule.id, (injectedCounts.get(rule.id) ?? 0) + 1);
+  }
 
   function pruneExpired(): ChaosFaultRule[] {
     const now = Date.now();
     for (const [id, rule] of rules) {
       if (rule.expiresAtMs <= now) {
         rules.delete(id);
+        injectedCounts.delete(id);
       }
     }
     return [...rules.values()];
@@ -91,7 +98,12 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
   }
 
   controlApp.get("/_chaos/rules", requireControlAuth, (_req: Request, res: Response) => {
-    res.status(200).json({ rules: pruneExpired() });
+    res.status(200).json({
+      rules: pruneExpired().map((rule) => ({
+        ...rule,
+        injectedCount: injectedCounts.get(rule.id) ?? 0
+      }))
+    });
   });
 
   controlApp.post("/_chaos/rules", requireControlAuth, (req: Request, res: Response) => {
@@ -140,6 +152,7 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
 
   controlApp.delete("/_chaos/rules/:id", requireControlAuth, (req: Request, res: Response) => {
     const existed = rules.delete(String(req.params.id ?? ""));
+    injectedCounts.delete(String(req.params.id ?? ""));
     logger.info({ ruleId: req.params.id, existed }, "Chaos rule removed");
     res.status(200).json({ removed: existed, activeRules: pruneExpired().length });
   });
@@ -147,6 +160,7 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
   controlApp.post("/_chaos/reset", requireControlAuth, (_req: Request, res: Response) => {
     const cleared = rules.size;
     rules.clear();
+    injectedCounts.clear();
     logger.info({ cleared }, "All chaos-proxy fault rules reset");
     res.status(200).json({ reset: true, cleared });
   });
@@ -193,6 +207,7 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
       if (!isControlProbe) {
         for (const rule of active) {
           if (rule.kind === "unavailable") {
+            recordInjection(rule);
             res.writeHead(503, { "content-type": "application/json" });
             res.end(
               JSON.stringify({ error: `Chaos proxy simulated unavailability for ${target}` })
@@ -200,9 +215,11 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
             return;
           }
           if (rule.kind === "latency" && (rule.latencyMs ?? 0) > 0) {
+            recordInjection(rule);
             await new Promise((r) => setTimeout(r, rule.latencyMs));
           }
           if (rule.kind === "error" && randomInt(0, 10_000) / 10_000 < (rule.errorRate ?? 0.5)) {
+            recordInjection(rule);
             res.writeHead(rule.statusCode ?? 503, { "content-type": "application/json" });
             res.end(JSON.stringify({ error: `Chaos proxy injected fault on ${target}` }));
             return;
@@ -271,7 +288,9 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
 
   const pgProxy = createTcpServer((clientSocket) => {
     const active = activeRulesFor("postgres");
-    if (active.some((r) => r.kind === "unavailable")) {
+    const unavailable = active.filter((r) => r.kind === "unavailable");
+    if (unavailable.length > 0) {
+      unavailable.forEach(recordInjection);
       clientSocket.destroy();
       return;
     }
@@ -285,6 +304,7 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
       .reduce((max, r) => Math.max(max, r.latencyMs ?? 0), 0);
 
     if (delayMs > 0) {
+      active.filter((r) => r.kind === "latency" && (r.latencyMs ?? 0) > 0).forEach(recordInjection);
       clientSocket.on("data", (chunk) => {
         setTimeout(() => {
           if (!upstream.destroyed) upstream.write(chunk);

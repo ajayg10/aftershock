@@ -144,6 +144,8 @@ describe("observability collector and baseline-vs-chaos comparison", () => {
       workloadIterations: 15,
       recoveryWaitMs: 500
     });
+    // Read the proxy's own counters before stopping: stopping removes the rule and its count.
+    const proxyRules = await engine.proxyAdapter.listRules();
     const stopped = await engine.stopExperiment("obs-live-jitter-1");
     const recovery = await collector.waitForRecovery(10_000);
     const finalPacket: ObservationPacket = {
@@ -163,8 +165,25 @@ describe("observability collector and baseline-vs-chaos comparison", () => {
     expect(existsSync(packetDuring.evidencePath)).toBe(true);
     const saved = JSON.parse(readFileSync(packetDuring.evidencePath, "utf8")) as ObservationPacket;
     expect(saved.workload.totalRequests).toBe(15);
-    expect(comparison.failedRequests).toBeGreaterThan(0);
-    expect(comparison.answers.affectedServices).toContain("user-service");
+
+    // Proof the fault was really injected and hit live traffic: the chaos proxy holds an active
+    // error rule for user-service and counted faulted requests under it. This must hold whether or
+    // not the system masks the fault, so a run without injection can never pass.
+    const jitterRule = proxyRules.find((r) => r.target === "user-service" && r.kind === "error");
+    expect(jitterRule, "chaos proxy has no active jitter rule for user-service").toBeDefined();
+    expect(
+      jitterRule?.injectedCount,
+      "chaos proxy reports no injection count: rebuild the demo stack with npm run demo:up"
+    ).toBeDefined();
+    expect(jitterRule?.injectedCount ?? 0).toBeGreaterThan(0);
+
+    if (comparison.failedRequests > 0) {
+      // Fault visible to users: failures are reported and attributed to the faulted service.
+      expect(comparison.answers.affectedServices).toContain("user-service");
+    } else {
+      // Fault absorbed (for example by retries): every request still succeeded.
+      expect(finalPacket.workload.successCount).toBe(finalPacket.workload.totalRequests);
+    }
     expect(comparison.answers.autoRecovered).toBe(true);
     expect(comparison.answers.dataIntegrityPreserved).toBe(true);
   }, 30_000);

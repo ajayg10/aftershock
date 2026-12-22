@@ -19,6 +19,8 @@ import {
   type ObservationPacket
 } from "@aftershock/observability";
 
+import { DEMO_APP_PATH, hasDemoAppPatch, rollbackDemoApp } from "./demo-app-git.js";
+
 const execFileAsync = promisify(execFile);
 
 const PLANNABLE_PAIRS: ReadonlyArray<{ targetService: TargetService; failureType: FailureType }> = [
@@ -49,6 +51,8 @@ export interface MissionToolContext {
   readonly missionStartedAtMs: number;
   readonly missionDurationMs: number;
   readonly appendLog: (event: string, data?: Record<string, unknown>) => void;
+  /** Git working tree Tirion edits. Defaults to the repository root found from the cwd. */
+  readonly repoRoot?: string;
 }
 
 export interface VerificationGateResult {
@@ -69,6 +73,12 @@ export interface VerificationGateResult {
   readonly rejectionReasons: readonly string[];
   readonly experimentId?: string;
   readonly fixApplied?: boolean;
+  /**
+   * What happened to the demo containers after a rejected patch was rolled back: "restored" when
+   * demo:up rebuilt them from the restored source, "failed" when that rebuild failed (containers may
+   * still run rejected code), "not_needed" when no patch had to be rolled back.
+   */
+  readonly restoreOutcome?: "restored" | "failed" | "not_needed";
 }
 
 function asJson(value: unknown): JsonValue {
@@ -100,7 +110,7 @@ async function execNpmCommand(
 }
 
 export function createChaosLabTools(ctx: MissionToolContext) {
-  const repoRoot = findRepoRoot();
+  const repoRoot = ctx.repoRoot ?? findRepoRoot();
   const tasksDir = join(ctx.missionDir, "tasks");
   const incidentsDir = join(ctx.missionDir, "incidents");
   const verificationsDir = join(ctx.missionDir, "verifications");
@@ -371,10 +381,31 @@ export function createChaosLabTools(ctx: MissionToolContext) {
       const recommendedFix = String(input.recommendedFix ?? "");
       const taskId = `task-${incidentId}`;
       const taskDir = join(tasksDir, taskId);
-      mkdirSync(taskDir, { recursive: true });
 
+      // Evidence: the saved incident, else the saved observation of the experiment. Without either
+      // Tirion would have nothing to work from, so do not start it.
       const incFile = join(incidentsDir, `${incidentId}.json`);
-      const evidenceText = existsSync(incFile) ? readFileSync(incFile, "utf8") : "{}";
+      const obsFile = join(ctx.config.RUNS_DIR, "observations", `${experimentId}.json`);
+      let evidenceText: string | undefined;
+      if (existsSync(incFile)) {
+        evidenceText = readFileSync(incFile, "utf8");
+      } else if (experimentId.length > 0 && existsSync(obsFile)) {
+        evidenceText = readFileSync(obsFile, "utf8");
+      }
+      if (evidenceText === undefined) {
+        const reason =
+          `No evidence found for incident '${incidentId}' (expected ${incFile}) or ` +
+          `experiment '${experimentId}' (expected ${obsFile}); Tirion was not started.`;
+        ctx.appendLog("tirion_skipped_no_evidence", { taskId, incidentId, experimentId });
+        return asJson({
+          incidentId,
+          experimentId,
+          status: "unresolved",
+          reason,
+          filesChanged: []
+        });
+      }
+      mkdirSync(taskDir, { recursive: true });
       writeFileSync(join(taskDir, "evidence.json"), evidenceText);
 
       const prompt = [
@@ -389,11 +420,7 @@ export function createChaosLabTools(ctx: MissionToolContext) {
         `4. Run npm run build and npm test to verify your changes compile and pass locally.`
       ].join("\n");
 
-      await execFileAsync("git", ["checkout", "--", "packages/demo-app"], {
-        cwd: repoRoot,
-        timeout: 10_000,
-        windowsHide: true
-      }).catch(() => undefined);
+      await rollbackDemoApp(repoRoot);
 
       ctx.appendLog("tirion_invoked", { taskId, incidentId });
       const result = await ctx.tirion.runTask({
@@ -425,10 +452,29 @@ export function createChaosLabTools(ctx: MissionToolContext) {
     }
   });
 
+  /**
+   * Discards a rejected patch and rebuilds the demo containers from the restored source, so the
+   * running stack and dist never keep the rejected code. Never throws.
+   */
+  async function rollbackAndRestoreContainers(
+    taskId: string,
+    reason: string
+  ): Promise<{ restored: boolean; output: string }> {
+    await rollbackDemoApp(repoRoot);
+    const upRes = await execNpmCommand(["run", "demo:up"], repoRoot, 180_000);
+    ctx.appendLog("verification_rollback_restore", {
+      taskId,
+      reason,
+      restored: upRes.ok,
+      ...(upRes.ok ? {} : { output: upRes.output.slice(-600) })
+    });
+    return { restored: upRes.ok, output: upRes.output };
+  }
+
   const runVerificationGate = tool({
     name: "run_verification_gate",
     description:
-      "Independently verify a recovery attempt by running tests, SonarQube Cloud analysis, rebuilding the demo container, and replaying the original chaos experiment.",
+      "Independently verify a recovery attempt by running the build and test coverage, SonarQube Cloud analysis, rebuilding the demo container, and replaying the original chaos experiment. A rejected patch is rolled back and the demo containers are rebuilt from the restored source.",
     inputSchema: {
       taskId: { type: "string" },
       experimentId: { type: "string" }
@@ -436,142 +482,175 @@ export function createChaosLabTools(ctx: MissionToolContext) {
     execute: async (input: JsonObject) => {
       const taskId = String(input.taskId ?? "");
       const experimentId = String(input.experimentId ?? "");
-      const rejectionReasons: string[] = [];
-      const fixApplied = await execFileAsync(
-        "git",
-        ["diff", "--name-only", "--", "packages/demo-app"],
-        { cwd: repoRoot, timeout: 10_000, windowsHide: true }
-      )
-        .then(({ stdout }) => stdout.trim().length > 0)
-        .catch(() => false);
-
-      const origExp = ctx.chaosEngine.getExperiment(experimentId);
-      const origObsPath = join(ctx.config.RUNS_DIR, "observations", `${experimentId}.json`);
-      if (!origExp || !existsSync(origObsPath)) {
-        throw new Error(`Original experiment '${experimentId}' evidence not found`);
-      }
-      const origObs = JSON.parse(readFileSync(origObsPath, "utf8")) as ObservationPacket;
-
-      // 1. Build & Regression Tests
-      const buildRes = await execNpmCommand(["run", "build"], repoRoot);
-      const testRes = buildRes.ok
-        ? await execNpmCommand(["test"], repoRoot)
-        : { ok: false, output: buildRes.output };
-      if (!testRes.ok) {
-        rejectionReasons.push("Regression tests or TypeScript build failed");
-      }
-
-      // 2. SonarQube Cloud scan & Quality Gate check (never mocked)
-      let sonarStatus: VerificationGateResult["sonarStatus"] = "SKIPPED_UNCONFIGURED";
-      let sonarNewBugs = 0;
-      let sonarNewVulnerabilities = 0;
-
-      if (ctx.sonar.isConfigured()) {
-        try {
-          await ctx.sonar.runScan(repoRoot);
-          const qg = await ctx.sonar.getQualityGateReport();
-          sonarStatus = qg.status;
-          sonarNewBugs = qg.bugsCount;
-          sonarNewVulnerabilities = qg.vulnerabilitiesCount;
-          if (qg.status !== "OK") {
-            rejectionReasons.push(`SonarQube Quality Gate status is ${qg.status}`);
-          }
-        } catch (error) {
-          sonarStatus = "ERROR";
-          rejectionReasons.push(
-            `SonarQube analysis failed: ${error instanceof Error ? error.message : String(error)}`
-          );
+      const fixApplied = await hasDemoAppPatch(repoRoot);
+      const state = { restoreAttempted: false };
+      try {
+        return await evaluateGate(taskId, experimentId, fixApplied, state);
+      } catch (error) {
+        if (fixApplied && !state.restoreAttempted) {
+          state.restoreAttempted = true;
+          await rollbackAndRestoreContainers(taskId, "gate_threw");
         }
-      } else {
-        rejectionReasons.push(
-          "SonarQube Cloud is not configured (SONAR_TOKEN / SONAR_ORGANIZATION missing)"
-        );
+        throw error;
       }
-
-      // 3. Rebuild isolated demo stack and replay the exact original chaos experiment
-      let afterErrorRate = origObs.workload.errorRate;
-      let afterP95LatencyMs = origObs.workload.latencyMs.p95;
-      let afterFailedRequests = origObs.workload.failureCount;
-      let recoveryTimeMs = origObs.recoveryTimeMs;
-
-      if (buildRes.ok) {
-        const upRes = await execNpmCommand(["run", "demo:up"], repoRoot, 180_000);
-        if (!upRes.ok) {
-          rejectionReasons.push("Failed to rebuild isolated demo containers after patch");
-        } else {
-          const replayId = `${experimentId}-verify`;
-          const { record } = await ctx.chaosEngine.startExperiment({
-            experimentId: replayId,
-            targetService: origExp.plan.targetService,
-            failureType: origExp.plan.failureType,
-            intensity: origExp.plan.intensity,
-            durationMs: origExp.plan.durationMs,
-            hypothesis: `Verification replay of ${experimentId}`
-          });
-          let replayObs: ObservationPacket;
-          try {
-            replayObs = await ctx.telemetry.observeExperiment({
-              experiment: record,
-              workloadIterations: 18,
-              recoveryWaitMs: 500
-            });
-          } finally {
-            if (!record.dryRun) {
-              await ctx.chaosEngine.stopExperiment(replayId, "verification_replay_complete");
-            }
-          }
-          const rec = await ctx.telemetry.waitForRecovery(15_000);
-          afterErrorRate = replayObs.workload.errorRate;
-          afterP95LatencyMs = replayObs.workload.latencyMs.p95;
-          afterFailedRequests = replayObs.workload.failureCount;
-          recoveryTimeMs = rec.recoveryTimeMs;
-
-          if (afterErrorRate > origObs.workload.errorRate) {
-            rejectionReasons.push(
-              `Replay error rate worsened (${origObs.workload.errorRate} -> ${afterErrorRate})`
-            );
-          }
-        }
-      }
-
-      const verified = testRes.ok && sonarStatus === "OK" && rejectionReasons.length === 0;
-      if (fixApplied) {
-        await execFileAsync(
-          "git",
-          verified ? ["add", "packages/demo-app"] : ["checkout", "--", "packages/demo-app"],
-          {
-            cwd: repoRoot,
-            timeout: 10_000,
-            windowsHide: true
-          }
-        ).catch(() => undefined);
-      }
-
-      const result: VerificationGateResult = {
-        taskId,
-        testsPassed: testRes.ok,
-        testsSummary: testRes.output.slice(-600),
-        sonarStatus,
-        sonarNewBugs,
-        sonarNewVulnerabilities,
-        beforeErrorRate: origObs.workload.errorRate,
-        afterErrorRate,
-        beforeP95LatencyMs: origObs.workload.latencyMs.p95,
-        afterP95LatencyMs,
-        beforeFailedRequests: origObs.workload.failureCount,
-        afterFailedRequests,
-        recoveryTimeMs,
-        verified,
-        rejectionReasons,
-        experimentId,
-        fixApplied
-      };
-
-      writeFileSync(join(verificationsDir, `${taskId}.json`), JSON.stringify(result, null, 2));
-      ctx.appendLog("verification_completed", { taskId, verified, rejectionReasons });
-      return asJson(result);
     }
   });
+
+  async function evaluateGate(
+    taskId: string,
+    experimentId: string,
+    fixApplied: boolean,
+    state: { restoreAttempted: boolean }
+  ): Promise<JsonValue> {
+    const rejectionReasons: string[] = [];
+    if (!fixApplied) {
+      rejectionReasons.push("No patch applied: no changes or new files under packages/demo-app");
+    }
+
+    const origExp = ctx.chaosEngine.getExperiment(experimentId);
+    const origObsPath = join(ctx.config.RUNS_DIR, "observations", `${experimentId}.json`);
+    if (!origExp || !existsSync(origObsPath)) {
+      throw new Error(`Original experiment '${experimentId}' evidence not found`);
+    }
+    const origObs = JSON.parse(readFileSync(origObsPath, "utf8")) as ObservationPacket;
+
+    // 1. Build & regression tests. Coverage runs here so the SonarQube scan below reads fresh
+    // coverage for the new code instead of old or missing reports.
+    const buildRes = await execNpmCommand(["run", "build"], repoRoot);
+    const testRes = buildRes.ok
+      ? await execNpmCommand(["run", "test:coverage"], repoRoot, 360_000)
+      : { ok: false, output: buildRes.output };
+    if (!testRes.ok) {
+      rejectionReasons.push("Regression tests or TypeScript build failed");
+    }
+
+    // 2. SonarQube Cloud scan & Quality Gate check (never mocked)
+    let sonarStatus: VerificationGateResult["sonarStatus"] = "SKIPPED_UNCONFIGURED";
+    let sonarNewBugs = 0;
+    let sonarNewVulnerabilities = 0;
+
+    if (ctx.sonar.isConfigured()) {
+      try {
+        await ctx.sonar.runScan(repoRoot);
+        const qg = await ctx.sonar.getQualityGateReport();
+        sonarStatus = qg.status;
+        sonarNewBugs = qg.bugsCount;
+        sonarNewVulnerabilities = qg.vulnerabilitiesCount;
+        if (qg.status !== "OK") {
+          rejectionReasons.push(`SonarQube Quality Gate status is ${qg.status}`);
+        }
+      } catch (error) {
+        sonarStatus = "ERROR";
+        rejectionReasons.push(
+          `SonarQube analysis failed: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    } else {
+      rejectionReasons.push(
+        "SonarQube Cloud is not configured (SONAR_TOKEN / SONAR_ORGANIZATION missing)"
+      );
+    }
+
+    // 3. Rebuild isolated demo stack and replay the exact original chaos experiment
+    let afterErrorRate = origObs.workload.errorRate;
+    let afterP95LatencyMs = origObs.workload.latencyMs.p95;
+    let afterFailedRequests = origObs.workload.failureCount;
+    let recoveryTimeMs = origObs.recoveryTimeMs;
+
+    if (buildRes.ok) {
+      const upRes = await execNpmCommand(["run", "demo:up"], repoRoot, 180_000);
+      if (!upRes.ok) {
+        rejectionReasons.push("Failed to rebuild isolated demo containers after patch");
+      } else {
+        const replayId = `${experimentId}-verify`;
+        const { record } = await ctx.chaosEngine.startExperiment({
+          experimentId: replayId,
+          targetService: origExp.plan.targetService,
+          failureType: origExp.plan.failureType,
+          intensity: origExp.plan.intensity,
+          durationMs: origExp.plan.durationMs,
+          hypothesis: `Verification replay of ${experimentId}`
+        });
+        let replayObs: ObservationPacket;
+        try {
+          replayObs = await ctx.telemetry.observeExperiment({
+            experiment: record,
+            workloadIterations: 18,
+            recoveryWaitMs: 500
+          });
+        } finally {
+          if (!record.dryRun) {
+            await ctx.chaosEngine.stopExperiment(replayId, "verification_replay_complete");
+          }
+        }
+        const rec = await ctx.telemetry.waitForRecovery(15_000);
+        afterErrorRate = replayObs.workload.errorRate;
+        afterP95LatencyMs = replayObs.workload.latencyMs.p95;
+        afterFailedRequests = replayObs.workload.failureCount;
+        recoveryTimeMs = rec.recoveryTimeMs;
+
+        if (afterErrorRate > origObs.workload.errorRate) {
+          rejectionReasons.push(
+            `Replay error rate worsened (${origObs.workload.errorRate} -> ${afterErrorRate})`
+          );
+        }
+      }
+    }
+
+    const verified =
+      fixApplied && testRes.ok && sonarStatus === "OK" && rejectionReasons.length === 0;
+    let restoreOutcome: NonNullable<VerificationGateResult["restoreOutcome"]> = "not_needed";
+    if (fixApplied) {
+      if (verified) {
+        await execFileAsync("git", ["add", DEMO_APP_PATH], {
+          cwd: repoRoot,
+          timeout: 10_000,
+          windowsHide: true
+        }).catch(() => undefined);
+      } else {
+        // The containers may be running the rejected code: restore source, then dist and containers.
+        state.restoreAttempted = true;
+        const restore = await rollbackAndRestoreContainers(taskId, "patch_rejected");
+        restoreOutcome = restore.restored ? "restored" : "failed";
+        if (!restore.restored) {
+          rejectionReasons.push(
+            "Failed to restore demo containers after rolling back the rejected patch (demo:up failed); " +
+              "containers may still run the rejected code"
+          );
+        }
+      }
+    }
+
+    const result: VerificationGateResult = {
+      taskId,
+      testsPassed: testRes.ok,
+      testsSummary: testRes.output.slice(-600),
+      sonarStatus,
+      sonarNewBugs,
+      sonarNewVulnerabilities,
+      beforeErrorRate: origObs.workload.errorRate,
+      afterErrorRate,
+      beforeP95LatencyMs: origObs.workload.latencyMs.p95,
+      afterP95LatencyMs,
+      beforeFailedRequests: origObs.workload.failureCount,
+      afterFailedRequests,
+      recoveryTimeMs,
+      verified,
+      rejectionReasons,
+      experimentId,
+      fixApplied,
+      restoreOutcome
+    };
+
+    writeFileSync(join(verificationsDir, `${taskId}.json`), JSON.stringify(result, null, 2));
+    ctx.appendLog("verification_completed", {
+      taskId,
+      verified,
+      restoreOutcome,
+      rejectionReasons
+    });
+    return asJson(result);
+  }
 
   const writeMorningReport = tool({
     name: "write_morning_report",

@@ -131,6 +131,12 @@ describe("demo-app service-kit & chaos-proxy", () => {
     });
     const injectedErr = await fetch(`http://127.0.0.1:${userProxyPort}/users/u-1`);
     expect(injectedErr.status).toBe(503);
+    const listed = (await (
+      await fetch(`http://127.0.0.1:${controlPort}/_chaos/rules`, {
+        headers: { "x-chaos-token": "test-token" }
+      })
+    ).json()) as { rules: Array<{ kind: string; injectedCount: number }> };
+    expect(listed.rules).toEqual([expect.objectContaining({ kind: "error", injectedCount: 1 })]);
 
     await fetch(`http://127.0.0.1:${controlPort}/_chaos/reset`, {
       method: "POST",
