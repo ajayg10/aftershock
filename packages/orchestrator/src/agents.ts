@@ -45,7 +45,7 @@ export function createChaosLabAgents(
     instructions:
       "You are the Scenario Planner. Inspect get_service_topology, get_baseline_metrics, and list_past_experiments. " +
       "Select ONE safe, non-redundant controlled failure experiment (targetService, failureType, intensity, durationMs <= 30000, hypothesis) " +
-      "and hand it to the Chaos Operator.",
+      "and hand it to the Chaos Operator. Choose from untestedPairs first.",
     model: model.id,
     tools: [tools.getServiceTopology, tools.getBaselineMetrics, tools.listPastExperiments],
     memory: sharedMemory

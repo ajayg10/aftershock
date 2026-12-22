@@ -178,7 +178,7 @@ export interface OmegaMemoryEntry {
 }
 
 export type VectorCellStatus =
-  "VERIFIED_RESILIENT" | "ROLLED_BACK" | "INCIDENT_DETECTED" | "UNTESTED";
+  "VERIFIED_RESILIENT" | "ROLLED_BACK" | "INCIDENT_DETECTED" | "UNTESTED" | "NOT_APPLICABLE";
 
 export interface FaultVectorCell {
   service: "api-gateway" | "user-service" | "order-service" | "postgres";

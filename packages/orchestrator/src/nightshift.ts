@@ -49,6 +49,7 @@ export class NightShiftRunner {
     let cyclesCompleted = 0;
     let cyclesFailed = 0;
     let aborted = false;
+    let resumeNext: boolean = false;
 
     while (
       Date.now() < deadlineMs &&
@@ -63,14 +64,19 @@ export class NightShiftRunner {
 
       const cycleNumber = cyclesCompleted + cyclesFailed + 1;
       try {
-        const result = await orchestrator.runCycle(
-          `Autonomous Night Shift Cycle #${cycleNumber}. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.`,
-          options.signal
-        );
+        const resuming: boolean = resumeNext;
+        resumeNext = false;
+        const result = resuming
+          ? await orchestrator.resumeFromCheckpoint(options.signal)
+          : await orchestrator.runCycle(
+              `Autonomous Night Shift Cycle #${cycleNumber}. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.`,
+              options.signal
+            );
         if (result.status === "succeeded") {
           cyclesCompleted += 1;
         } else {
           cyclesFailed += 1;
+          resumeNext = !resuming;
           orchestrator.appendLog("nightshift_cycle_failed_status", {
             cycleNumber,
             status: result.status,

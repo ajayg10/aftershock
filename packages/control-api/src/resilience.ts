@@ -28,7 +28,14 @@ export const MATRIX_FAULTS: readonly FailureType[] = [
 ];
 
 export type VectorCellStatus =
-  "VERIFIED_RESILIENT" | "ROLLED_BACK" | "INCIDENT_DETECTED" | "UNTESTED";
+  "VERIFIED_RESILIENT" | "ROLLED_BACK" | "INCIDENT_DETECTED" | "UNTESTED" | "NOT_APPLICABLE";
+
+export function isApplicable(service: TargetService, fault: FailureType): boolean {
+  if (fault === "db-unavailable") return service === "postgres";
+  if (fault === "sequential-chain") return service === "api-gateway";
+  if (fault === "service-restart") return true;
+  return service !== "postgres";
+}
 
 export interface FaultVectorCell {
   readonly service: TargetService;
@@ -161,6 +168,21 @@ export function computeResilienceReport(
 
   for (const service of MATRIX_SERVICES) {
     for (const failureType of MATRIX_FAULTS) {
+      if (!isApplicable(service, failureType)) {
+        matrix.push({
+          service,
+          failureType,
+          status: "NOT_APPLICABLE",
+          experimentCount: 0,
+          latestExperimentId: null,
+          avgErrorRate: null,
+          maxP95LatencyMs: null,
+          avgRecoveryTimeMs: null,
+          lastTestedAt: null
+        });
+        continue;
+      }
+
       const matching = experiments
         .filter((e) => e.plan.targetService === service && e.plan.failureType === failureType)
         .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
@@ -207,17 +229,28 @@ export function computeResilienceReport(
           : null;
 
       const latestInc = incidentsByExp.get(latest.plan.experimentId);
-      const anyIncident = matching.some(
-        (e) => incidentsByExp.get(e.plan.experimentId)?.actionRequired
-      );
-      const hasVerifiedRecovery = verifications.some((v) => v.verified);
+      const latestObs = obsByExp.get(latest.plan.experimentId);
+      let cellVerification: VerificationGateResult | undefined;
+      let cellVerificationStartedAt = "";
+      for (const v of verifications) {
+        const owner = matching
+          .filter((e) => {
+            if (v.experimentId) return e.plan.experimentId === v.experimentId;
+            const stem = e.plan.experimentId.replace(/^exp-/, "").replace(/-verify$/, "");
+            return stem.length > 0 && v.taskId.includes(stem);
+          })
+          .at(-1);
+        if (owner && owner.startedAt >= cellVerificationStartedAt) {
+          cellVerification = v;
+          cellVerificationStartedAt = owner.startedAt;
+        }
+      }
 
       let status: VectorCellStatus = "ROLLED_BACK";
-      if (latest.rollbackVerified && (!anyIncident || hasVerifiedRecovery)) {
-        status =
-          (avgErrorRate ?? 0) === 0 || hasVerifiedRecovery ? "VERIFIED_RESILIENT" : "ROLLED_BACK";
-      } else if (latestInc?.actionRequired || (avgErrorRate ?? 0) > 0) {
+      if ((latestObs?.workload.errorRate ?? 0) > 0 || latestInc?.actionRequired === true) {
         status = "INCIDENT_DETECTED";
+      } else if (cellVerification?.verified === true) {
+        status = "VERIFIED_RESILIENT";
       }
 
       matrix.push({
@@ -239,7 +272,7 @@ export function computeResilienceReport(
   const integrityOkObs = allObs.filter((o) => o.dataIntegrity.ok).length;
   const verifiedRecoveries = verifications.filter((v) => v.verified).length;
 
-  const totalVectors = MATRIX_SERVICES.length * MATRIX_FAULTS.length;
+  const totalVectors = matrix.filter((c) => c.status !== "NOT_APPLICABLE").length;
   const faultCoveragePts = Number(((testedVectors / totalVectors) * 25).toFixed(1));
   const recoveryPts =
     allObs.length > 0
@@ -281,7 +314,10 @@ export function computeResilienceReport(
 export function readOmegaMissionMemory(missionDir: string, limit = 25): OmegaMemoryEntryView[] {
   const dbPath = join(missionDir, "memory.sqlite");
   if (!existsSync(dbPath)) {
-    return [];
+    const exported = safeReadJson<OmegaMemoryEntryView[]>(join(missionDir, "memory.json"));
+    return Array.isArray(exported)
+      ? exported.slice(0, Math.max(1, Math.min(100, Math.trunc(limit))))
+      : [];
   }
 
   let db: DatabaseSync | null = null;

@@ -30,7 +30,8 @@
     "nightshift": "npm --workspace=@aftershock/orchestrator run nightshift --",
     "drill:pull-the-plug": "node scripts/pull-the-plug-drill.mjs",
     "doctor": "node scripts/preflight.mjs",
-    "verify:experiments": "node scripts/verify-all-experiments.mjs"
+    "verify:experiments": "node scripts/verify-all-experiments.mjs",
+    "export:memory": "node scripts/export-memory.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",
