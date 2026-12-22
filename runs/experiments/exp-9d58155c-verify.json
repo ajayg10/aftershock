@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-9d58155c-verify",
+    "targetService": "user-service",
+    "failureType": "api-latency",
+    "intensity": 300,
+    "durationMs": 15000,
+    "hypothesis": "Verification replay of exp-9d58155c",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove user-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T11:11:03.638Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T11:11:03.638Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T11:11:03.638Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T11:11:11.247Z",
+      "event": "rolling_back",
+      "detail": "verification_replay_complete"
+    },
+    {
+      "timestamp": "2026-12-22T11:11:11.259Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T11:11:11.258Z"
+}

@@ -1,0 +1,54 @@
+{
+  "incidentId": "inc-exp-ee95740c",
+  "experimentId": "exp-ee95740c",
+  "severity": "medium",
+  "confidence": 0.78,
+  "actionRequired": true,
+  "comparison": {
+    "experimentId": "exp-ee95740c",
+    "targetService": "api-gateway",
+    "failureType": "network-jitter",
+    "baselineErrorRate": 0,
+    "chaosErrorRate": 0,
+    "errorRateDelta": 0,
+    "baselineP95LatencyMs": 35.31,
+    "chaosP95LatencyMs": 689.23,
+    "p95LatencyDeltaMs": 653.92,
+    "baselineAvgLatencyMs": 10.46,
+    "chaosAvgLatencyMs": 180.48,
+    "failedRequests": 0,
+    "totalRequests": 18,
+    "statusCodes": {
+      "200": 12,
+      "201": 6
+    },
+    "answers": {
+      "whatFailed": "No HTTP 5xx failures, but p95 latency degraded from 35.31ms to 689.23ms during network-jitter on api-gateway.",
+      "affectedServices": ["api-gateway"],
+      "failureDurationMs": 6185,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1478,
+      "dataIntegrityPreserved": true,
+      "supportingEvidence": [
+        "Observation packet: D:\\Projects\\aftershock\\runs\\observations\\exp-ee95740c.json",
+        "Workload error rate: 0.00% baseline -> 0.00% chaos",
+        "Workload p95 latency: 35.31ms baseline -> 689.23ms chaos",
+        "Correlated error/warn logs captured: 0",
+        "Data integrity: users=6, orders=640, orphaned=0"
+      ]
+    }
+  },
+  "confirmedFindings": [
+    "No HTTP 5xx failures, but p95 latency degraded from 35.31ms to 689.23ms during network-jitter on api-gateway.",
+    "Affected services: api-gateway",
+    "Auto-recovered: true (1478ms)"
+  ],
+  "hypotheses": [
+    "Single-attempt upstream HTTP calls and missing retry/circuit-breaker handling in order-service/api-gateway amplify transient network-jitter faults."
+  ],
+  "targetFiles": [
+    "packages/demo-app/src/order-service.ts",
+    "packages/demo-app/src/api-gateway.ts",
+    "packages/demo-app/src/service-kit.ts"
+  ]
+}

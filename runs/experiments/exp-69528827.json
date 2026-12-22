@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-69528827",
+    "targetService": "user-service",
+    "failureType": "api-latency",
+    "intensity": 0.25,
+    "durationMs": 15000,
+    "hypothesis": "Introducing 250ms of API latency to user-service will increase end-to-end request latency at the API Gateway without causing complete transaction failures or breaching availability thresholds.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove user-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T09:00:02.897Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T09:00:02.897Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T09:00:02.897Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T09:00:08.960Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T09:00:08.969Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T09:00:08.969Z"
+}

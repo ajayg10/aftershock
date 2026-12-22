@@ -1,0 +1,301 @@
+{
+  "missionId": "nightshift-2f5d4454",
+  "generatedAt": "2026-12-22T11:12:24.656Z",
+  "executiveSummary": "Executed verification gate for experiment ID exp-a681fabb (task-recovery-verification) on order-service. Automated tests passed and a 0.00% error rate was maintained, but the verification status was marked as false (rejected) due to a SonarQube analysis scanner engine failure (exit code 1). Latency P95 increased from 161.44ms to 304.14ms post-verification, while the initial chaos injection (network jitter) showed a P95 rise from 24.13ms to 161.44ms with auto-recovery in 1518ms and 100% data integrity.",
+  "experimentsExecuted": 36,
+  "experiments": [
+    {
+      "id": "exp-a681fabb-verify",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a681fabb",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-62363b96",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-670c730e",
+      "targetService": "api-gateway",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-8416d5db",
+      "targetService": "api-gateway",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a2e2775c-verify",
+      "targetService": "user-service",
+      "failureType": "service-restart",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a2e2775c",
+      "targetService": "user-service",
+      "failureType": "service-restart",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-6e6b4696",
+      "targetService": "user-service",
+      "failureType": "service-restart",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-ee95740c-verify",
+      "targetService": "api-gateway",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-ee95740c",
+      "targetService": "api-gateway",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-07ce11b8",
+      "targetService": "postgres",
+      "failureType": "db-unavailable",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-16333cef",
+      "targetService": "postgres",
+      "failureType": "db-unavailable",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-c732f19c-verify",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-c732f19c",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a451c0c9-verify",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a451c0c9",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-535f360f",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-69528827-verify",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-b741298a-verify",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-69528827",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-b741298a",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-36131ac3",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-49c04bf0",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-sequential-chain",
+      "targetService": "api-gateway",
+      "failureType": "sequential-chain",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-resource-pressure",
+      "targetService": "order-service",
+      "failureType": "resource-pressure",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-service-restart",
+      "targetService": "user-service",
+      "failureType": "service-restart",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-network-jitter",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-api-latency",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-db-unavailable",
+      "targetService": "postgres",
+      "failureType": "db-unavailable",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-43a98ea8-verify",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-43a98ea8",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a4042f7a",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-334f8c73",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "FAILED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-73494e1f",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-03885789",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-042461e7",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    }
+  ],
+  "unresolvedRisks": [
+    "SonarQube analysis failed (Scanner engine exit code 1) causing verification gate rejection (verified: false).",
+    "P95 latency elevated to 304.14ms during the final verification gate run."
+  ],
+  "artifactsDir": "D:\\Projects\\aftershock\\runs\\missions\\nightshift-2f5d4454"
+}

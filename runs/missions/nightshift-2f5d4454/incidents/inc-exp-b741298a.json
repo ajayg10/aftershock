@@ -1,0 +1,54 @@
+{
+  "incidentId": "inc-exp-b741298a",
+  "experimentId": "exp-b741298a",
+  "severity": "low",
+  "confidence": 0.78,
+  "actionRequired": false,
+  "comparison": {
+    "experimentId": "exp-b741298a",
+    "targetService": "user-service",
+    "failureType": "api-latency",
+    "baselineErrorRate": 0,
+    "chaosErrorRate": 0,
+    "errorRateDelta": 0,
+    "baselineP95LatencyMs": 30.79,
+    "chaosP95LatencyMs": 258.76,
+    "p95LatencyDeltaMs": 227.97,
+    "baselineAvgLatencyMs": 11.6,
+    "chaosAvgLatencyMs": 239.91,
+    "failedRequests": 0,
+    "totalRequests": 18,
+    "statusCodes": {
+      "200": 12,
+      "201": 6
+    },
+    "answers": {
+      "whatFailed": "No HTTP 5xx failures, but p95 latency degraded from 30.79ms to 258.76ms during api-latency on user-service.",
+      "affectedServices": ["api-gateway", "user-service"],
+      "failureDurationMs": 7377,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1569,
+      "dataIntegrityPreserved": true,
+      "supportingEvidence": [
+        "Observation packet: D:\\Projects\\aftershock\\runs\\observations\\exp-b741298a.json",
+        "Workload error rate: 0.00% baseline -> 0.00% chaos",
+        "Workload p95 latency: 30.79ms baseline -> 258.76ms chaos",
+        "Correlated error/warn logs captured: 0",
+        "Data integrity: users=6, orders=374, orphaned=0"
+      ]
+    }
+  },
+  "confirmedFindings": [
+    "No HTTP 5xx failures, but p95 latency degraded from 30.79ms to 258.76ms during api-latency on user-service.",
+    "Affected services: api-gateway, user-service",
+    "Auto-recovered: true (1569ms)"
+  ],
+  "hypotheses": [
+    "Existing timeouts and pooling absorbed the fault within acceptable error budgets."
+  ],
+  "targetFiles": [
+    "packages/demo-app/src/order-service.ts",
+    "packages/demo-app/src/api-gateway.ts",
+    "packages/demo-app/src/service-kit.ts"
+  ]
+}

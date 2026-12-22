@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-0611523d",
+    "targetService": "postgres",
+    "failureType": "network-jitter",
+    "intensity": 0.4,
+    "durationMs": 15000,
+    "hypothesis": "Injecting network jitter into postgres will introduce slight database response latency, but order-service and user-service will gracefully handle the connection retries without crashing the system.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove postgres fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T09:44:58.405Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T09:44:58.405Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T09:44:58.406Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T09:45:04.317Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T09:45:04.325Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T09:45:04.325Z"
+}

@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-5094230f",
+    "targetService": "api-gateway",
+    "failureType": "api-latency",
+    "intensity": 250,
+    "durationMs": 15000,
+    "hypothesis": "Injecting artificial API latency into api-gateway will predictably elevate request latency percentiles while maintaining zero service failure or data loss.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove api-gateway fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T11:00:29.930Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T11:00:29.930Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T11:00:29.930Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T11:00:37.550Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T11:00:37.564Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T11:00:37.564Z"
+}
