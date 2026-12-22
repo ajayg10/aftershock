@@ -17,5 +17,5 @@
    - Open **Recovery Verification** showing `npm test` pass, SonarQube Cloud Quality Gate (`OK`), and before-vs-after error rate & p95 latency comparison from replaying the identical chaos experiment.
 
 5. **2:10 – 2:45 | Pull-the-Plug Crash Recovery & Morning Report**
-   - Inspect [runs/pull-the-plug-drill/](./runs/pull-the-plug-drill/) (`mission.log.jsonl`, `checkpoints.jsonl`, `MORNING_REPORT.md`) showing `SIGKILL` mid-workflow, boot reconciliation, and resume without repeating completed supersteps.
+   - Inspect [runs/missions/pull-the-plug-drill/](./runs/missions/pull-the-plug-drill/) (`mission.log.jsonl`, `checkpoints.jsonl`, `MORNING_REPORT.md`) showing `SIGKILL` mid-workflow, boot reconciliation, and resume without repeating completed supersteps.
    - Open **Morning Report** screen in the dashboard.

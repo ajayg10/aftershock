@@ -1,0 +1,9 @@
+{"timestamp":"2026-12-22T07:24:46.208Z","missionId":"nightshift-70fb1b5b","event":"nightshift_started","durationMs":21600000,"cyclePauseMs":15000,"maxCycles":1}
+{"timestamp":"2026-12-22T07:24:46.209Z","missionId":"nightshift-70fb1b5b","event":"mission_cycle_started","prompt":"Autonomous Night Shift Cycle #1. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."}
+{"timestamp":"2026-12-22T07:24:46.292Z","missionId":"nightshift-70fb1b5b","event":"workflow_step_finished","nodeId":"input","superstep":0,"status":"succeeded"}
+{"timestamp":"2026-12-22T07:24:46.297Z","missionId":"nightshift-70fb1b5b","event":"checkpoint_persisted","workflowRunId":"workflow_run_829fb749-d67d-4778-9f12-1da662451a7e","superstep":0,"completedNodeIds":["input"],"nextNodeIds":["mission_controller"]}
+{"timestamp":"2026-12-22T07:24:50.108Z","missionId":"nightshift-70fb1b5b","event":"environment_reconciled","allReady":true,"reconciledIds":[]}
+{"timestamp":"2026-12-22T07:25:00.615Z","missionId":"nightshift-70fb1b5b","event":"checkpoint_persisted","workflowRunId":"workflow_run_829fb749-d67d-4778-9f12-1da662451a7e","superstep":1,"completedNodeIds":["input"],"nextNodeIds":[]}
+{"timestamp":"2026-12-22T07:25:00.629Z","missionId":"nightshift-70fb1b5b","event":"mission_cycle_finished","status":"failed","supersteps":2}
+{"timestamp":"2026-12-22T07:25:00.636Z","missionId":"nightshift-70fb1b5b","event":"nightshift_cycle_failed_status","cycleNumber":1,"status":"failed"}
+{"timestamp":"2026-12-22T07:25:00.923Z","missionId":"nightshift-70fb1b5b","event":"nightshift_completed","startedAt":"2026-12-22T07:24:46.195Z","endedAt":"2026-12-22T07:25:00.922Z","cyclesCompleted":0,"cyclesFailed":1,"aborted":false,"missionDir":"D:\\Projects\\aftershock\\runs\\missions\\nightshift-70fb1b5b"}

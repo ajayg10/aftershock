@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-334f8c73",
+    "targetService": "order-service",
+    "failureType": "api-latency",
+    "intensity": 400,
+    "durationMs": 20000,
+    "hypothesis": "Injecting 400ms latency into order-service will increase api-gateway response times without triggering immediate circuit breaker failures, testing the system's tolerance to slow dependencies.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove order-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "FAILED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T07:18:31.627Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T07:18:31.627Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T07:18:31.627Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T07:18:31.636Z",
+      "event": "rolling_back",
+      "detail": "chaos-proxy addRule failed (401): {\"error\":\"Unauthorized chaos-proxy control request\"}"
+    },
+    {
+      "timestamp": "2026-12-22T07:18:31.639Z",
+      "event": "rollback_finished",
+      "detail": "state=FAILED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T07:18:31.639Z"
+}

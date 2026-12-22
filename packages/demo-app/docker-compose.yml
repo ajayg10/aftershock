@@ -80,7 +80,11 @@ services:
     environment:
       PORT: "4002"
       LOG_LEVEL: info
-      DATABASE_URL: postgresql://aftershock:aftershock@chaos-proxy:5433/aftershock_lab
+      PGHOST: chaos-proxy
+      PGPORT: "5433"
+      PGUSER: ${POSTGRES_USER:-aftershock}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-aftershock}
+      PGDATABASE: ${POSTGRES_DB:-aftershock_lab}
     ports:
       - "127.0.0.1:4002:4002"
     depends_on:
@@ -116,7 +120,11 @@ services:
     environment:
       PORT: "4003"
       LOG_LEVEL: info
-      DATABASE_URL: postgresql://aftershock:aftershock@chaos-proxy:5433/aftershock_lab
+      PGHOST: chaos-proxy
+      PGPORT: "5433"
+      PGUSER: ${POSTGRES_USER:-aftershock}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-aftershock}
+      PGDATABASE: ${POSTGRES_DB:-aftershock_lab}
       USER_SERVICE_URL: http://chaos-proxy:4012
     ports:
       - "127.0.0.1:4003:4003"

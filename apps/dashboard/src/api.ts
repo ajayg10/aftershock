@@ -178,8 +178,15 @@ export interface SonarStatusResponse {
   error?: string;
 }
 
-async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+async function jsonFetch<T>(path: `/${string}`, init?: RequestInit): Promise<T> {
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("://")) {
+    throw new Error(`Invalid relative API path: ${path}`);
+  }
+  const resolved = new URL(path, window.location.origin);
+  if (resolved.origin !== window.location.origin) {
+    throw new Error("Cross-origin API request rejected");
+  }
+  const res = await fetch(`${resolved.pathname}${resolved.search}`, init);
   if (!res.ok) {
     const body = await res.text();
     throw new Error(body || `HTTP ${res.status}`);
@@ -225,8 +232,9 @@ export const api = {
     }),
   getObservations: () =>
     jsonFetch<{ observations: Array<Record<string, unknown>> }>("/api/observations"),
-  getLogs: (limit = 60) =>
-    jsonFetch<{
+  getLogs: (limit = 60) => {
+    const bounded = Math.max(1, Math.min(500, Math.trunc(Number(limit) || 60)));
+    return jsonFetch<{
       logs: Array<{
         service: string;
         timestamp: string;
@@ -238,7 +246,8 @@ export const api = {
         msg: string;
         errorMessage?: string;
       }>;
-    }>(`/api/logs?limit=${limit}`),
+    }>(`/api/logs?limit=${bounded}`);
+  },
   resumeMission: (id: string) =>
     jsonFetch<{ resuming: boolean; missionId: string }>(
       `/api/missions/${encodeURIComponent(id)}/resume`,

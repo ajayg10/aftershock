@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-43a98ea8",
+    "targetService": "user-service",
+    "failureType": "api-latency",
+    "intensity": 300,
+    "durationMs": 15000,
+    "hypothesis": "Injecting artificial latency into user-service will cause downstream requests from api-gateway and order-service to experience degraded p95/p99 latency, while user-service remains healthy and recovers automatically once the latency injection concludes.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove user-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T07:28:52.573Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T07:28:52.573Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T07:28:52.573Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T07:29:00.243Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T07:29:00.256Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T07:29:00.256Z"
+}

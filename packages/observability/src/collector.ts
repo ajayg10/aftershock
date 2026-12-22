@@ -79,7 +79,7 @@ function parsePercent(raw: string | undefined): number {
 
 function parseMemoryMb(raw: string | undefined): number {
   if (!raw) return 0;
-  const match = /([\d.]+)\s*([KMG]i?B)/i.exec(raw.trim());
+  const match = /^(\d+(?:\.\d+)?)\s{0,4}([KMG]i?B)/i.exec(raw.trim());
   if (!match) return 0;
   const val = Number.parseFloat(match[1] ?? "0");
   const unit = (match[2] ?? "B").toUpperCase();

@@ -27,8 +27,15 @@ describe("Control API health & readiness endpoints", () => {
     cleanups.push(srv.close);
     cleanups.push(() => rmSync(runsDir, { recursive: true, force: true }));
 
-    const healthRes = await fetch(`http://127.0.0.1:${srv.port}/health`);
+    const healthRes = await fetch(`http://127.0.0.1:${srv.port}/health`, {
+      headers: { Origin: "http://127.0.0.1:5173" }
+    });
     expect(healthRes.status).toBe(200);
+    expect(healthRes.headers.get("access-control-allow-origin")).toBe("http://127.0.0.1:5173");
+    const blockedCorsRes = await fetch(`http://127.0.0.1:${srv.port}/health`, {
+      headers: { Origin: "https://untrusted.example.com" }
+    });
+    expect(blockedCorsRes.status).toBe(500);
     const health = (await healthRes.json()) as {
       status: string;
       safety: { chaosArmed: boolean; allowedEnvironment: string };

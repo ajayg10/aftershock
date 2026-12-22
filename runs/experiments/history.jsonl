@@ -14,3 +14,37 @@
 {"timestamp":"2026-12-21T05:16:56.560Z","experimentId":"verify-resource-pressure","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
 {"timestamp":"2026-12-21T05:17:00.443Z","experimentId":"verify-sequential-chain","state":"INJECTING","detail":"sequential-chain on api-gateway"}
 {"timestamp":"2026-12-21T05:17:04.473Z","experimentId":"verify-sequential-chain","state":"COMPLETED","detail":"sequential_chain_completed"}
+{"timestamp":"2026-12-22T07:16:38.090Z","experimentId":"verify-db-unavailable","state":"INJECTING","detail":"db-unavailable on postgres"}
+{"timestamp":"2026-12-22T07:16:42.116Z","experimentId":"verify-db-unavailable","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-22T07:16:44.655Z","experimentId":"verify-api-latency","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T07:16:49.675Z","experimentId":"verify-api-latency","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-22T07:16:54.485Z","experimentId":"verify-network-jitter","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T07:16:59.505Z","experimentId":"verify-network-jitter","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-22T07:17:01.827Z","experimentId":"verify-service-restart","state":"INJECTING","detail":"service-restart on user-service"}
+{"timestamp":"2026-12-22T07:17:10.132Z","experimentId":"verify-service-restart","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-22T07:17:11.810Z","experimentId":"verify-resource-pressure","state":"INJECTING","detail":"resource-pressure on order-service"}
+{"timestamp":"2026-12-22T07:17:16.061Z","experimentId":"verify-resource-pressure","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-22T07:17:19.187Z","experimentId":"verify-sequential-chain","state":"INJECTING","detail":"sequential-chain on api-gateway"}
+{"timestamp":"2026-12-22T07:17:23.211Z","experimentId":"verify-sequential-chain","state":"COMPLETED","detail":"sequential_chain_completed"}
+{"timestamp":"2026-12-22T07:17:34.730Z","experimentId":"exp-73494e1f","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T07:17:40.661Z","experimentId":"exp-73494e1f","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T07:18:31.628Z","experimentId":"exp-334f8c73","state":"INJECTING","detail":"api-latency on order-service"}
+{"timestamp":"2026-12-22T07:18:31.640Z","experimentId":"exp-334f8c73","state":"FAILED","detail":"chaos-proxy addRule failed (401): {\"error\":\"Unauthorized chaos-proxy control request\"}"}
+{"timestamp":"2026-12-22T07:20:32.768Z","experimentId":"exp-a4042f7a","state":"INJECTING","detail":"network-jitter on order-service"}
+{"timestamp":"2026-12-22T07:20:38.715Z","experimentId":"exp-a4042f7a","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T07:28:52.574Z","experimentId":"exp-43a98ea8","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T07:29:00.256Z","experimentId":"exp-43a98ea8","state":"COMPLETED","detail":"orchestrator_window_complete"}
+{"timestamp":"2026-12-22T07:34:50.950Z","experimentId":"exp-43a98ea8-verify","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T07:34:58.807Z","experimentId":"exp-43a98ea8-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-22T08:05:01.171Z","experimentId":"verify-db-unavailable","state":"INJECTING","detail":"db-unavailable on postgres"}
+{"timestamp":"2026-12-22T08:05:05.190Z","experimentId":"verify-db-unavailable","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-22T08:05:08.664Z","experimentId":"verify-api-latency","state":"INJECTING","detail":"api-latency on user-service"}
+{"timestamp":"2026-12-22T08:05:13.684Z","experimentId":"verify-api-latency","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-22T08:05:18.436Z","experimentId":"verify-network-jitter","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-22T08:05:23.450Z","experimentId":"verify-network-jitter","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-22T08:05:25.776Z","experimentId":"verify-service-restart","state":"INJECTING","detail":"service-restart on user-service"}
+{"timestamp":"2026-12-22T08:05:33.916Z","experimentId":"verify-service-restart","state":"COMPLETED","detail":"all_6_verification_complete"}
+{"timestamp":"2026-12-22T08:05:35.043Z","experimentId":"verify-resource-pressure","state":"INJECTING","detail":"resource-pressure on order-service"}
+{"timestamp":"2026-12-22T08:05:39.430Z","experimentId":"verify-resource-pressure","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}
+{"timestamp":"2026-12-22T08:05:42.409Z","experimentId":"verify-sequential-chain","state":"INJECTING","detail":"sequential-chain on api-gateway"}
+{"timestamp":"2026-12-22T08:05:46.460Z","experimentId":"verify-sequential-chain","state":"COMPLETED","detail":"sequential_chain_completed"}

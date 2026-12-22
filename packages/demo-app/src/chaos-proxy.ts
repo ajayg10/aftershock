@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import {
   createServer,
   request as httpRequest,
@@ -69,6 +69,7 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
   }
 
   const controlApp = express();
+  controlApp.disable("x-powered-by");
   controlApp.use(express.json({ limit: "256kb" }));
 
   controlApp.get("/health", (_req: Request, res: Response) => {
@@ -150,10 +151,44 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
     res.status(200).json({ reset: true, cleared });
   });
 
+  const ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
+
+  function sanitizePathToken(raw: string): string {
+    let clean = "";
+    for (const ch of raw) {
+      const idx = ID_ALPHABET.indexOf(ch);
+      if (idx !== -1) {
+        clean += ID_ALPHABET.charAt(idx);
+      }
+    }
+    return clean;
+  }
+
+  function buildSafeProxyPath(rawUrl: string | undefined): string {
+    const [pathname = "/", search = ""] = (rawUrl ?? "/").split("?");
+    if (pathname === "/health") return "/health";
+    if (pathname === "/ready") return "/ready";
+    if (pathname === "/metrics") return "/metrics";
+    if (pathname === "/metrics/reset") return "/metrics/reset";
+    if (pathname === "/users") return "/users";
+    if (pathname === "/orders") {
+      const uidMatch = /^userId=([A-Za-z0-9_-]{1,64})$/.exec(search);
+      return uidMatch ? `/orders?userId=${sanitizePathToken(uidMatch[1] ?? "")}` : "/orders";
+    }
+    const verifyMatch = /^\/users\/([A-Za-z0-9_-]{1,64})\/verify-credit$/.exec(pathname);
+    if (verifyMatch) return `/users/${sanitizePathToken(verifyMatch[1] ?? "")}/verify-credit`;
+    const userMatch = /^\/users\/([A-Za-z0-9_-]{1,64})$/.exec(pathname);
+    if (userMatch) return `/users/${sanitizePathToken(userMatch[1] ?? "")}`;
+    const orderMatch = /^\/orders\/([A-Za-z0-9_-]{1,64})$/.exec(pathname);
+    if (orderMatch) return `/orders/${sanitizePathToken(orderMatch[1] ?? "")}`;
+    return "/health";
+  }
+
   function createHttpForwarder(target: ProxyTarget, host: string, port: number) {
     return createServer(async (req: IncomingMessage, res: ServerResponse) => {
       const active = activeRulesFor(target);
-      const isControlProbe = req.url === "/health" || req.url === "/metrics";
+      const safePath = buildSafeProxyPath(req.url);
+      const isControlProbe = safePath === "/health" || safePath === "/metrics";
 
       if (!isControlProbe) {
         for (const rule of active) {
@@ -167,7 +202,7 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
           if (rule.kind === "latency" && (rule.latencyMs ?? 0) > 0) {
             await new Promise((r) => setTimeout(r, rule.latencyMs));
           }
-          if (rule.kind === "error" && Math.random() < (rule.errorRate ?? 0.5)) {
+          if (rule.kind === "error" && randomInt(0, 10_000) / 10_000 < (rule.errorRate ?? 0.5)) {
             res.writeHead(rule.statusCode ?? 503, { "content-type": "application/json" });
             res.end(JSON.stringify({ error: `Chaos proxy injected fault on ${target}` }));
             return;
@@ -175,16 +210,47 @@ export function createChaosProxy(options: ChaosProxyOptions = {}) {
         }
       }
 
+      const safeReqHeaders: Record<string, string | string[]> = {};
+      const allowedForwardHeaders = [
+        "accept",
+        "content-type",
+        "content-length",
+        "x-request-id",
+        "x-correlation-id",
+        "x-experiment-id",
+        "user-agent"
+      ] as const;
+      for (const name of allowedForwardHeaders) {
+        const val = req.headers[name];
+        if (val !== undefined) {
+          safeReqHeaders[name] = val;
+        }
+      }
+
       const upstreamReq = httpRequest(
         {
           hostname: host,
           port,
-          path: req.url,
-          method: req.method,
-          headers: req.headers
+          path: safePath,
+          method: req.method ?? "GET",
+          headers: safeReqHeaders
         },
         (upstreamRes) => {
-          res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
+          const safeResHeaders: Record<string, string | string[]> = {};
+          const allowedResHeaders = [
+            "content-type",
+            "content-length",
+            "x-request-id",
+            "x-correlation-id",
+            "x-experiment-id"
+          ] as const;
+          for (const name of allowedResHeaders) {
+            const val = upstreamRes.headers[name];
+            if (val !== undefined) {
+              safeResHeaders[name] = val;
+            }
+          }
+          res.writeHead(upstreamRes.statusCode ?? 502, safeResHeaders);
           upstreamRes.pipe(res);
         }
       );

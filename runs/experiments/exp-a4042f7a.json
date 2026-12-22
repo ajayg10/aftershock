@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-a4042f7a",
+    "targetService": "order-service",
+    "failureType": "network-jitter",
+    "intensity": 0.3,
+    "durationMs": 20000,
+    "hypothesis": "Introducing 0.3 intensity network jitter to the order-service will result in increased p99 latency but the service should remain functional and recover immediately after the jitter is removed.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove order-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T07:20:32.767Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T07:20:32.767Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T07:20:32.767Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T07:20:38.707Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T07:20:38.715Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T07:20:38.715Z"
+}

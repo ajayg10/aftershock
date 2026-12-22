@@ -1,9 +1,26 @@
 import { execFile, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { promisify } from "node:util";
 import type { AppConfig, TargetService } from "@aftershock/shared";
 import { CONTAINER_MAP, HARD_LIMITS, type SafetyGuard } from "./safety-guard.js";
 
 const execFileAsync = promisify(execFile);
+
+const FIXED_DOCKER_PATHS = [
+  "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+  "/usr/bin/docker",
+  "/usr/local/bin/docker",
+  "/opt/homebrew/bin/docker"
+] as const;
+
+function resolveDockerBinary(): string {
+  for (const candidate of FIXED_DOCKER_PATHS) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return "docker";
+}
 
 export interface ProxyRulePayload {
   readonly target: "user-service" | "order-service" | "postgres";
@@ -70,7 +87,7 @@ export class DockerScopedAdapter {
 
   async restartService(service: TargetService): Promise<string> {
     const container = await this.safetyGuard.assertContainerIsolated(service);
-    await execFileAsync("docker", ["restart", "-t", "2", container], {
+    await execFileAsync(resolveDockerBinary(), ["restart", "-t", "2", container], {
       timeout: 25_000,
       windowsHide: true
     });
@@ -79,7 +96,7 @@ export class DockerScopedAdapter {
 
   async pauseService(service: TargetService): Promise<string> {
     const container = await this.safetyGuard.assertContainerIsolated(service);
-    await execFileAsync("docker", ["pause", container], {
+    await execFileAsync(resolveDockerBinary(), ["pause", container], {
       timeout: 10_000,
       windowsHide: true
     });
@@ -88,15 +105,16 @@ export class DockerScopedAdapter {
 
   async unpauseService(service: TargetService): Promise<void> {
     const container = await this.safetyGuard.assertContainerIsolated(service);
+    const dockerBin = resolveDockerBinary();
     try {
-      await execFileAsync("docker", ["unpause", container], {
+      await execFileAsync(dockerBin, ["unpause", container], {
         timeout: 10_000,
         windowsHide: true
       });
     } catch {
       // Container may not be paused; verify it is running
     }
-    await execFileAsync("docker", ["start", container], {
+    await execFileAsync(dockerBin, ["start", container], {
       timeout: 15_000,
       windowsHide: true
     });
@@ -130,7 +148,8 @@ export class DockerScopedAdapter {
       `tick();`
     ].join(" ");
 
-    const child = spawn("docker", ["exec", container, "node", "-e", script], {
+    const dockerBin = resolveDockerBinary();
+    const child = spawn(dockerBin, ["exec", container, "node", "-e", script], {
       stdio: "ignore",
       windowsHide: true
     });
@@ -142,7 +161,7 @@ export class DockerScopedAdapter {
           child.kill("SIGTERM");
         }
         try {
-          await execFileAsync("docker", ["exec", container, "pkill", "-f", "Buffer.alloc"], {
+          await execFileAsync(dockerBin, ["exec", container, "pkill", "-f", "Buffer.alloc"], {
             timeout: 4000,
             windowsHide: true
           });
@@ -159,7 +178,7 @@ export class DockerScopedAdapter {
       try {
         const container = CONTAINER_MAP[svc];
         const { stdout } = await execFileAsync(
-          "docker",
+          resolveDockerBinary(),
           ["inspect", "--format", "{{.State.Paused}} {{.State.Running}}", container],
           { timeout: 4000, windowsHide: true }
         );

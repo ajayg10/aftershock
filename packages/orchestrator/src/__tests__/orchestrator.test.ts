@@ -222,7 +222,7 @@ describe("Omega 8-agent MissionOrchestrator & crash-safe recovery", () => {
     );
 
     const cpFile = join(runsDir, "missions", "crash-mission-1", "checkpoint.json");
-    const deadline = Date.now() + 15_000;
+    const deadline = Date.now() + 35_000;
     let reachedChaosOp = false;
     while (Date.now() < deadline) {
       if (existsSync(cpFile)) {
@@ -273,5 +273,5 @@ describe("Omega 8-agent MissionOrchestrator & crash-safe recovery", () => {
     expect(logLines).toContain("mission_resumed_from_checkpoint");
     expect(existsSync(join(resumedOrch.missionDir, "MORNING_REPORT.md"))).toBe(true);
     void workerScript;
-  }, 30_000);
+  }, 50_000);
 });

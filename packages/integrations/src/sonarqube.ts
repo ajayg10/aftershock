@@ -57,7 +57,10 @@ export class SonarQubeClient {
         "sonar.organization": organization,
         "sonar.projectKey": this.config.SONAR_PROJECT_KEY,
         "sonar.projectBaseDir": projectBaseDir,
-        "sonar.branch.name": this.config.SONAR_BRANCH
+        "sonar.branch.name": this.config.SONAR_BRANCH,
+        ...(process.platform === "win32"
+          ? { "sonar.scm.disabled": "true", "sonar.scm.exclusions.disabled": "true" }
+          : {})
       }
     });
   }

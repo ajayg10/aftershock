@@ -1,49 +1,49 @@
 {
-  "incidentId": "inc-exp-03885789",
-  "experimentId": "exp-03885789",
+  "incidentId": "inc-exp-73494e1f",
+  "experimentId": "exp-73494e1f",
   "severity": "critical",
   "confidence": 0.92,
   "actionRequired": true,
   "comparison": {
-    "experimentId": "exp-03885789",
+    "experimentId": "exp-73494e1f",
     "targetService": "user-service",
     "failureType": "network-jitter",
     "baselineErrorRate": 0,
     "chaosErrorRate": 0.5556,
     "errorRateDelta": 0.5556,
-    "baselineP95LatencyMs": 183.97,
-    "chaosP95LatencyMs": 25.27,
-    "p95LatencyDeltaMs": -158.7,
-    "baselineAvgLatencyMs": 83.71,
-    "chaosAvgLatencyMs": 14.02,
+    "baselineP95LatencyMs": 62.66,
+    "chaosP95LatencyMs": 149.09,
+    "p95LatencyDeltaMs": 86.43,
+    "baselineAvgLatencyMs": 19.8,
+    "chaosAvgLatencyMs": 42.21,
     "failedRequests": 10,
     "totalRequests": 18,
     "statusCodes": {
       "200": 7,
       "201": 1,
-      "502": 8,
-      "503": 2
+      "502": 6,
+      "503": 4
     },
     "answers": {
-      "whatFailed": "10/18 requests failed (HTTP 502: 8, HTTP 503: 2) during network-jitter on user-service.",
+      "whatFailed": "10/18 requests failed (HTTP 502: 6, HTTP 503: 4) during network-jitter on user-service.",
       "affectedServices": ["api-gateway", "user-service", "order-service"],
-      "failureDurationMs": 6013,
+      "failureDurationMs": 5931,
       "autoRecovered": true,
-      "recoveryTimeMs": 1578,
+      "recoveryTimeMs": 1589,
       "dataIntegrityPreserved": true,
       "supportingEvidence": [
-        "Observation packet: D:\\Projects\\aftershock\\runs\\observations\\exp-03885789.json",
+        "Observation packet: D:\\Projects\\aftershock\\runs\\observations\\exp-73494e1f.json",
         "Workload error rate: 0.00% baseline -> 55.56% chaos",
-        "Workload p95 latency: 183.97ms baseline -> 25.27ms chaos",
+        "Workload p95 latency: 62.66ms baseline -> 149.09ms chaos",
         "Correlated error/warn logs captured: 0",
-        "Data integrity: users=6, orders=115, orphaned=0"
+        "Data integrity: users=6, orders=217, orphaned=0"
       ]
     }
   },
   "confirmedFindings": [
-    "10/18 requests failed (HTTP 502: 8, HTTP 503: 2) during network-jitter on user-service.",
+    "10/18 requests failed (HTTP 502: 6, HTTP 503: 4) during network-jitter on user-service.",
     "Affected services: api-gateway, user-service, order-service",
-    "Auto-recovered: true (1578ms)"
+    "Auto-recovered: true (1589ms)"
   ],
   "hypotheses": [
     "Single-attempt upstream HTTP calls and missing retry/circuit-breaker handling in order-service/api-gateway amplify transient network-jitter faults."

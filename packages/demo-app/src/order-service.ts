@@ -19,10 +19,7 @@ export function createOrderService(options?: {
   userServiceUrl?: string;
   port?: number;
 }) {
-  const databaseUrl =
-    options?.databaseUrl ??
-    process.env.DATABASE_URL ??
-    "postgresql://aftershock:aftershock@127.0.0.1:5432/aftershock_lab";
+  const databaseUrl = options?.databaseUrl ?? process.env.DATABASE_URL;
   const userServiceUrl = (
     options?.userServiceUrl ??
     process.env.USER_SERVICE_URL ??
@@ -30,7 +27,7 @@ export function createOrderService(options?: {
   ).replace(/\/$/, "");
 
   const pool = new Pool({
-    connectionString: databaseUrl,
+    ...(databaseUrl ? { connectionString: databaseUrl } : {}),
     max: 10,
     connectionTimeoutMillis: 2500,
     idleTimeoutMillis: 10_000

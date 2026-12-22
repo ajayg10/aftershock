@@ -22,15 +22,14 @@ const EnvSchema = z.object({
   DEMO_USER_SERVICE_URL: z.string().url().default("http://127.0.0.1:4002"),
   DEMO_ORDER_SERVICE_URL: z.string().url().default("http://127.0.0.1:4003"),
   DEMO_CHAOS_PROXY_URL: z.string().url().default("http://127.0.0.1:4000"),
-  DEMO_POSTGRES_URL: z
-    .string()
-    .default("postgresql://aftershock:aftershock@127.0.0.1:5432/aftershock_lab"),
+  DEMO_POSTGRES_URL: z.string().default("postgresql://127.0.0.1:5432/aftershock_lab"),
 
   // Future AGI / Omega model configuration
   OMEGA_MODEL_SPEC: z.string().optional(),
   OMEGA_MODEL_BASE_URL: z.string().optional(),
   OMEGA_MODEL_API_KEY: z.string().optional(),
   OMEGA_MODEL: z.string().optional(),
+  OMEGA_REQUESTS_PER_SECOND: z.coerce.number().positive().optional(),
   OPENAI_API_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),

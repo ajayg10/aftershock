@@ -98,6 +98,7 @@ export function createServiceApp(
   const logger = createLogger(`demo-${service}`, process.env.LOG_LEVEL ?? "info");
   const metrics = new MetricsTracker(service);
   const app = express();
+  app.disable("x-powered-by");
   app.use(express.json({ limit: "1mb" }));
 
   app.use((req: Request, res: Response, next: NextFunction) => {

@@ -32,28 +32,28 @@
   ],
   "state": "COMPLETED",
   "dryRun": false,
-  "startedAt": "2026-12-21T05:17:00.443Z",
+  "startedAt": "2026-12-22T08:05:42.409Z",
   "rollbackVerified": true,
   "events": [
     {
-      "timestamp": "2026-12-21T05:17:00.443Z",
+      "timestamp": "2026-12-22T08:05:42.409Z",
       "event": "planned",
       "detail": "dryRun=false"
     },
     {
-      "timestamp": "2026-12-21T05:17:00.443Z",
+      "timestamp": "2026-12-22T08:05:42.409Z",
       "event": "injecting_fault"
     },
     {
-      "timestamp": "2026-12-21T05:17:04.462Z",
+      "timestamp": "2026-12-22T08:05:46.451Z",
       "event": "rolling_back",
       "detail": "sequential_chain_completed"
     },
     {
-      "timestamp": "2026-12-21T05:17:04.473Z",
+      "timestamp": "2026-12-22T08:05:46.460Z",
       "event": "rollback_finished",
       "detail": "state=COMPLETED, rollbackVerified=true"
     }
   ],
-  "endedAt": "2026-12-21T05:17:04.473Z"
+  "endedAt": "2026-12-22T08:05:46.460Z"
 }

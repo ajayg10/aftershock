@@ -18,28 +18,28 @@
   },
   "state": "TIMED_OUT_ROLLBACK",
   "dryRun": false,
-  "startedAt": "2026-12-21T05:16:52.394Z",
+  "startedAt": "2026-12-22T08:05:35.043Z",
   "rollbackVerified": true,
   "events": [
     {
-      "timestamp": "2026-12-21T05:16:52.394Z",
+      "timestamp": "2026-12-22T08:05:35.043Z",
       "event": "planned",
       "detail": "dryRun=false"
     },
     {
-      "timestamp": "2026-12-21T05:16:52.394Z",
+      "timestamp": "2026-12-22T08:05:35.043Z",
       "event": "injecting_fault"
     },
     {
-      "timestamp": "2026-12-21T05:16:56.398Z",
+      "timestamp": "2026-12-22T08:05:39.051Z",
       "event": "rolling_back",
       "detail": "timeout_watchdog"
     },
     {
-      "timestamp": "2026-12-21T05:16:56.559Z",
+      "timestamp": "2026-12-22T08:05:39.429Z",
       "event": "rollback_finished",
       "detail": "state=TIMED_OUT_ROLLBACK, rollbackVerified=true"
     }
   ],
-  "endedAt": "2026-12-21T05:16:56.559Z"
+  "endedAt": "2026-12-22T08:05:39.429Z"
 }

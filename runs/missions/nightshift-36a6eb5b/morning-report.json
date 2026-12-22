@@ -1,0 +1,117 @@
+{
+  "missionId": "nightshift-36a6eb5b",
+  "generatedAt": "2026-12-22T07:35:17.500Z",
+  "executiveSummary": "The verification gate for experiment `exp-43a98ea8` completed with tests passing successfully and zero error rate, but the overall verification result was rejected due to a SonarQube Quality Gate `ERROR` status reporting 17 new vulnerabilities. Latency P95 increased from 302.91 ms to 367.76 ms following the experiment, and recovery time was recorded at 1,587 ms. Incident analysis confirmed robust resilience with 0% error impact, complete data integrity preservation, and an automatic recovery mechanism.",
+  "experimentsExecuted": 13,
+  "experiments": [
+    {
+      "id": "exp-43a98ea8-verify",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-43a98ea8",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a4042f7a",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-334f8c73",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "FAILED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-73494e1f",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-sequential-chain",
+      "targetService": "api-gateway",
+      "failureType": "sequential-chain",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-resource-pressure",
+      "targetService": "order-service",
+      "failureType": "resource-pressure",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-service-restart",
+      "targetService": "user-service",
+      "failureType": "service-restart",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-network-jitter",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-api-latency",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "verify-db-unavailable",
+      "targetService": "postgres",
+      "failureType": "db-unavailable",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-03885789",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-042461e7",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    }
+  ],
+  "unresolvedRisks": [
+    "SonarQube Quality Gate returned ERROR with 17 new vulnerabilities introduced.",
+    "Latency P95 degraded to 367.76 ms post-verification gate."
+  ],
+  "artifactsDir": "D:\\Projects\\aftershock\\runs\\missions\\nightshift-36a6eb5b"
+}

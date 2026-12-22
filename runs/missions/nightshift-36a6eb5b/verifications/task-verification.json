@@ -1,0 +1,17 @@
+{
+  "taskId": "task-verification",
+  "testsPassed": true,
+  "testsSummary": "nsform 499ms, setup 0ms, collect 16.52s, tests 23.15s, environment 2ms, prepare 793ms)\u001b[22m\n\n\n(node:20624) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:25372) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:4116) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "sonarStatus": "ERROR",
+  "sonarNewBugs": 0,
+  "sonarNewVulnerabilities": 17,
+  "beforeErrorRate": 0,
+  "afterErrorRate": 0,
+  "beforeP95LatencyMs": 302.91,
+  "afterP95LatencyMs": 367.76,
+  "beforeFailedRequests": 0,
+  "afterFailedRequests": 0,
+  "recoveryTimeMs": 1587,
+  "verified": false,
+  "rejectionReasons": ["SonarQube Quality Gate status is ERROR"]
+}

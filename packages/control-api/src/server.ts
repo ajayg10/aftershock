@@ -41,8 +41,28 @@ export function createControlApiApp(options: ControlApiOptions = {}): {
   const chaosEngine = options.chaosEngine ?? new ChaosEngine(config);
   const telemetry = new TelemetryCollector(config);
 
+  const allowedOrigins = new Set([
+    `http://127.0.0.1:${config.CONTROL_API_PORT}`,
+    `http://localhost:${config.CONTROL_API_PORT}`,
+    "http://127.0.0.1:4100",
+    "http://localhost:4100",
+    "http://127.0.0.1:5173",
+    "http://localhost:5173"
+  ]);
+
   const app = express();
-  app.use(cors());
+  app.disable("x-powered-by");
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.has(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error("CORS origin not permitted outside local dashboard"));
+      }
+    })
+  );
   app.use(express.json({ limit: "1mb" }));
 
   app.use((req: Request, res: Response, next) => {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T05:16:14.586Z",
+  "generatedAt": "2026-12-22T08:05:01.167Z",
   "environment": "isolated-docker",
   "services": [
     {
@@ -20,14 +20,14 @@
           "201": 6
         },
         "latencyMs": {
-          "avg": 43.73,
-          "p50": 19.98,
-          "p95": 95.86,
-          "p99": 95.86
+          "avg": 131.06,
+          "p50": 82.36,
+          "p95": 575.26,
+          "p99": 575.26
         },
-        "memoryRssMb": 89.56,
-        "uptimeSeconds": 19330,
-        "capturedAt": "2026-12-21T05:16:14.585Z"
+        "memoryRssMb": 77.04,
+        "uptimeSeconds": 7,
+        "capturedAt": "2026-12-22T08:05:01.254Z"
       }
     },
     {
@@ -47,14 +47,14 @@
           "200": 19
         },
         "latencyMs": {
-          "avg": 2.85,
-          "p50": 2.37,
-          "p95": 7.67,
-          "p99": 7.67
+          "avg": 9.81,
+          "p50": 3.73,
+          "p95": 71.18,
+          "p99": 71.18
         },
-        "memoryRssMb": 73.14,
-        "uptimeSeconds": 45,
-        "capturedAt": "2026-12-21T05:16:14.577Z"
+        "memoryRssMb": 70.26,
+        "uptimeSeconds": 14,
+        "capturedAt": "2026-12-22T08:05:01.098Z"
       }
     },
     {
@@ -75,22 +75,22 @@
           "201": 6
         },
         "latencyMs": {
-          "avg": 8.44,
-          "p50": 8.48,
-          "p95": 18.99,
-          "p99": 18.99
+          "avg": 90.83,
+          "p50": 17.25,
+          "p95": 447.46,
+          "p99": 447.46
         },
-        "memoryRssMb": 91.05,
-        "uptimeSeconds": 19334,
-        "capturedAt": "2026-12-21T05:16:14.583Z"
+        "memoryRssMb": 77.51,
+        "uptimeSeconds": 10,
+        "capturedAt": "2026-12-22T08:05:01.108Z"
       }
     }
   ],
   "workload": {
     "gatewayUrl": "http://127.0.0.1:4001",
-    "startedAt": "2026-12-21T05:16:14.154Z",
-    "endedAt": "2026-12-21T05:16:14.532Z",
-    "durationMs": 378.4,
+    "startedAt": "2026-12-22T08:05:00.136Z",
+    "endedAt": "2026-12-22T08:05:01.002Z",
+    "durationMs": 866.12,
     "totalRequests": 18,
     "successCount": 18,
     "failureCount": 0,
@@ -100,46 +100,46 @@
       "201": 6
     },
     "latencyMs": {
-      "avg": 58.8,
-      "p50": 70.09,
-      "p95": 179.02,
-      "p99": 179.02,
-      "max": 179.02
+      "avg": 142.71,
+      "p50": 79.05,
+      "p95": 586.08,
+      "p99": 586.08,
+      "max": 586.08
     },
     "createdOrderIds": [
-      "ord-34d1443d",
-      "ord-6d789b25",
-      "ord-0a396eab",
-      "ord-c252cbc8",
-      "ord-d952659b",
-      "ord-b58ad41d"
+      "ord-6e6d0a8b",
+      "ord-9652ecb9",
+      "ord-8ad6f016",
+      "ord-780d29ef",
+      "ord-f1f3dab8",
+      "ord-2c13cb2d"
     ],
     "correlationIds": [
-      "9b636137-1897-4599-8db6-f186e451de19",
-      "5f56d4d5-2d5f-45b0-b0df-68513a0cce8f",
-      "35463f2c-29ea-4096-b803-712cfd85d710",
-      "0a78ea3b-a8f6-456b-824a-b66784930fd2",
-      "49d376ef-8416-4ba3-beaf-8eeeca8ea030",
-      "a05bc9cc-0366-40c9-ad05-3e768b3bfe8a",
-      "aa77bd6c-a846-4ebf-ba2a-eddaf2da30f6",
-      "d56da1bb-985f-4133-b9fb-94cd615fd280",
-      "b07f804e-de7b-47e7-8a1e-76e43992ac9a",
-      "42bd6bf1-2c9a-4cb2-ae7f-b3a157386670",
-      "91429cc5-0a4d-46cc-9b2c-527caf08ef0f",
-      "e552d26a-39ca-4267-a891-f189c60fc877",
-      "3edeed84-e909-4c17-b341-98f127d667c0",
-      "563b7e2c-cdcb-4173-a480-62d9b0a12324",
-      "a7a3b72f-90dd-44c3-9d97-c3c6135cb137",
-      "1e0a91d6-a6f1-4d26-b5a0-10b0ced81dd3",
-      "b5e2c30f-6765-4a0d-bc13-62784fdc0580",
-      "f9d11d53-e651-45b5-9a57-c6d2871a0693"
+      "a1873b77-ae16-4d76-9e59-95e66eed627a",
+      "ef43aa8f-3941-42e0-977f-31589f750f99",
+      "bbc1040c-8e13-4fa2-bbf1-a9ac3925f755",
+      "a2d154b0-c7e6-4c74-ae4d-452679419727",
+      "89610d62-ef71-468c-b7ce-1ec294f37144",
+      "8bad4a43-ad29-4293-9ffe-4928a15e35e2",
+      "1014717d-eef9-4b06-8cfe-4cad3b27a7d3",
+      "54381b37-ba0c-4db8-94b6-71640d118a85",
+      "64a049d6-6c0b-453b-a18a-01e3f4de8486",
+      "1a5bb312-9f73-4cef-b3f8-6a8487f4dc62",
+      "56453dcd-39d6-4e97-8744-f6e505502724",
+      "f0cbf507-39c2-4a44-b96e-193804c3c618",
+      "31a048ca-09a1-4f09-b7b9-138521ed4788",
+      "f5047b71-3888-48b0-be3d-840823bf17fd",
+      "4433d783-494c-423b-9162-73f49e915bb6",
+      "6918e333-841a-4fcd-be92-c09faa19cd96",
+      "b9e3b4f5-a8dc-4dca-8aca-54c163630d37",
+      "24e6fb2d-a542-425f-bfef-59257b58507a"
     ],
     "sampleFailures": []
   },
   "dataIntegrity": {
     "ok": true,
     "userCount": 6,
-    "orderCount": 151,
+    "orderCount": 330,
     "orphanedOrders": 0,
     "invalidAmounts": 0
   },

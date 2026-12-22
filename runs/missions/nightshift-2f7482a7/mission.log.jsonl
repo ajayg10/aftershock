@@ -1,0 +1,11 @@
+{"timestamp":"2026-12-22T07:18:17.105Z","missionId":"nightshift-2f7482a7","event":"nightshift_started","durationMs":21600000,"cyclePauseMs":15000,"maxCycles":1}
+{"timestamp":"2026-12-22T07:18:17.105Z","missionId":"nightshift-2f7482a7","event":"mission_cycle_started","prompt":"Autonomous Night Shift Cycle #1. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report."}
+{"timestamp":"2026-12-22T07:18:17.165Z","missionId":"nightshift-2f7482a7","event":"workflow_step_finished","nodeId":"input","superstep":0,"status":"succeeded"}
+{"timestamp":"2026-12-22T07:18:17.168Z","missionId":"nightshift-2f7482a7","event":"checkpoint_persisted","workflowRunId":"workflow_run_d283966e-ea20-47fe-9cd0-5d39534fa611","superstep":0,"completedNodeIds":["input"],"nextNodeIds":["mission_controller"]}
+{"timestamp":"2026-12-22T07:18:19.310Z","missionId":"nightshift-2f7482a7","event":"environment_reconciled","allReady":true,"reconciledIds":[]}
+{"timestamp":"2026-12-22T07:18:31.626Z","missionId":"nightshift-2f7482a7","event":"experiment_starting","targetService":"order-service","failureType":"api-latency","intensity":400,"durationMs":20000}
+{"timestamp":"2026-12-22T07:18:39.179Z","missionId":"nightshift-2f7482a7","event":"experiment_finished","experimentId":"exp-334f8c73","state":"FAILED","errorRate":0,"recoveryTimeMs":1582}
+{"timestamp":"2026-12-22T07:18:46.375Z","missionId":"nightshift-2f7482a7","event":"checkpoint_persisted","workflowRunId":"workflow_run_d283966e-ea20-47fe-9cd0-5d39534fa611","superstep":1,"completedNodeIds":["input"],"nextNodeIds":[]}
+{"timestamp":"2026-12-22T07:18:46.395Z","missionId":"nightshift-2f7482a7","event":"mission_cycle_finished","status":"failed","supersteps":2}
+{"timestamp":"2026-12-22T07:18:46.401Z","missionId":"nightshift-2f7482a7","event":"nightshift_cycle_failed_status","cycleNumber":1,"status":"failed"}
+{"timestamp":"2026-12-22T07:18:46.680Z","missionId":"nightshift-2f7482a7","event":"nightshift_completed","startedAt":"2026-12-22T07:18:17.097Z","endedAt":"2026-12-22T07:18:46.679Z","cyclesCompleted":0,"cyclesFailed":1,"aborted":false,"missionDir":"D:\\Projects\\aftershock\\runs\\missions\\nightshift-2f7482a7"}

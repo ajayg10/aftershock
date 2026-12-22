@@ -70,7 +70,7 @@ const SCENARIOS = [
 ];
 
 async function main() {
-  const config = loadConfig({ env: { ...process.env, CHAOS_ARMED: "true" } });
+  const config = { ...loadConfig(), CHAOS_ARMED: true };
   const outDir = join(config.RUNS_DIR, "sample-verification");
   mkdirSync(outDir, { recursive: true });
 

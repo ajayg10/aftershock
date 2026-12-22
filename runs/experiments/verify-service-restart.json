@@ -16,30 +16,30 @@
     },
     "rollbackAction": "Verify container for user-service is running and passes /health & /ready"
   },
-  "state": "TIMED_OUT_ROLLBACK",
+  "state": "COMPLETED",
   "dryRun": false,
-  "startedAt": "2026-12-21T05:16:41.618Z",
+  "startedAt": "2026-12-22T08:05:25.776Z",
   "rollbackVerified": true,
   "events": [
     {
-      "timestamp": "2026-12-21T05:16:41.618Z",
+      "timestamp": "2026-12-22T08:05:25.776Z",
       "event": "planned",
       "detail": "dryRun=false"
     },
     {
-      "timestamp": "2026-12-21T05:16:41.618Z",
+      "timestamp": "2026-12-22T08:05:25.776Z",
       "event": "injecting_fault"
     },
     {
-      "timestamp": "2026-12-21T05:16:49.629Z",
+      "timestamp": "2026-12-22T08:05:33.517Z",
       "event": "rolling_back",
-      "detail": "timeout_watchdog"
+      "detail": "all_6_verification_complete"
     },
     {
-      "timestamp": "2026-12-21T05:16:49.909Z",
+      "timestamp": "2026-12-22T08:05:33.916Z",
       "event": "rollback_finished",
-      "detail": "state=TIMED_OUT_ROLLBACK, rollbackVerified=true"
+      "detail": "state=COMPLETED, rollbackVerified=true"
     }
   ],
-  "endedAt": "2026-12-21T05:16:49.909Z"
+  "endedAt": "2026-12-22T08:05:33.916Z"
 }
