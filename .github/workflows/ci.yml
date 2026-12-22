@@ -48,7 +48,7 @@ jobs:
   sonarqube-cloud:
     name: SonarQube Cloud Analysis
     needs: build-test-lint
-    if: ${{ secrets.SONAR_TOKEN != '' && vars.SONAR_ORGANIZATION != '' }}
+    if: ${{ vars.SONAR_ORGANIZATION != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

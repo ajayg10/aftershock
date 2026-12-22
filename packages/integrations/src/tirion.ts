@@ -171,15 +171,14 @@ export class TirionWorker {
 
 async function captureChangedFiles(cwd: string): Promise<string[]> {
   try {
-    const { stdout } = await execFileAsync("git", ["status", "--porcelain"], {
+    const { stdout } = await execFileAsync("git", ["status", "--porcelain", "--", "packages"], {
       cwd,
       timeout: 10_000,
       windowsHide: true
     });
     return stdout
       .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0)
+      .filter((line) => line.trim().length > 0)
       .map((line) => line.slice(3).trim());
   } catch {
     return [];
@@ -188,7 +187,7 @@ async function captureChangedFiles(cwd: string): Promise<string[]> {
 
 async function captureGitDiff(cwd: string): Promise<string> {
   try {
-    const { stdout } = await execFileAsync("git", ["diff", "--no-color"], {
+    const { stdout } = await execFileAsync("git", ["diff", "--no-color", "--", "packages"], {
       cwd,
       timeout: 10_000,
       maxBuffer: 2 * 1024 * 1024,
