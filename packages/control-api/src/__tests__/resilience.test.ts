@@ -165,4 +165,50 @@ describe("resilience matrix, scorecard & Omega SQLite memory API", () => {
     const detJson = (await detApi.json()) as { memoryEntries: Array<{ id: string }> };
     expect(detJson.memoryEntries).toHaveLength(1);
   });
+
+  it("handles empty runs directories, missing memory DB, and incident-detected cells", () => {
+    const emptyDir = mkdtempSync(join(tmpdir(), "aftershock-res-empty-"));
+    cleanups.push(() => rmSync(emptyDir, { recursive: true, force: true }));
+
+    const emptyReport = computeResilienceReport(emptyDir, { status: "ERROR" });
+    expect(emptyReport.scorecard.testedVectors).toBe(0);
+    expect(emptyReport.scorecard.grade).toBe("D");
+    expect(readOmegaMissionMemory(emptyDir)).toEqual([]);
+
+    mkdirSync(join(emptyDir, "experiments"), { recursive: true });
+    mkdirSync(join(emptyDir, "observations"), { recursive: true });
+    mkdirSync(join(emptyDir, "missions", "m-inc", "incidents"), { recursive: true });
+
+    writeFileSync(
+      join(emptyDir, "experiments", "exp-inc.json"),
+      JSON.stringify({
+        plan: {
+          experimentId: "exp-inc",
+          targetService: "postgres",
+          failureType: "db-unavailable",
+          intensity: 1,
+          durationMs: 2000,
+          hypothesis: "DB down",
+          rollbackAction: "restore",
+          safetyLimits: { maxDurationMs: 120000, allowedEnvironment: "isolated-docker" }
+        },
+        state: "FAILED",
+        dryRun: false,
+        startedAt: "2026-12-22T10:00:00.000Z",
+        rollbackVerified: false,
+        events: []
+      })
+    );
+    writeFileSync(
+      join(emptyDir, "missions", "m-inc", "incidents", "inc-1.json"),
+      JSON.stringify({ experimentId: "exp-inc", actionRequired: true })
+    );
+
+    const incReport = computeResilienceReport(emptyDir, null);
+    const cell = incReport.matrix.find(
+      (c) => c.service === "postgres" && c.failureType === "db-unavailable"
+    );
+    expect(cell?.status).toBe("INCIDENT_DETECTED");
+    expect(incReport.scorecard.testedVectors).toBe(1);
+  });
 });
