@@ -37,6 +37,8 @@ const FORWARDED_ENV_KEYS = [
   "TMP",
   "SYSTEMROOT",
   "COMSPEC",
+  "PATHEXT",
+  "WINDIR",
   "TIRION_HOME",
   "TIRION_SETTINGS_PATH",
   "TIRION_VORTEX_TOKEN",
@@ -48,7 +50,7 @@ const FORWARDED_ENV_KEYS = [
   "GEMINI_API_KEY"
 ] as const;
 
-function collectAllowedTirionEnv(env: NodeJS.ProcessEnv): Record<string, string> {
+export function collectAllowedTirionEnv(env: NodeJS.ProcessEnv): Record<string, string> {
   const result: Record<string, string> = {};
   for (const key of FORWARDED_ENV_KEYS) {
     const val = env[key];
