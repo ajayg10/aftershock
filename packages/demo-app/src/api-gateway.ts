@@ -38,13 +38,18 @@ export function createApiGateway(options?: {
     };
   });
 
-  const userBreaker = new CircuitBreaker({ name: "user-service", failureThreshold: 5, resetTimeoutMs: 3000 });
+  const userBreaker = new CircuitBreaker({
+    name: "user-service",
+    failureThreshold: 5,
+    resetTimeoutMs: 3000
+  });
   const orderBreaker = new CircuitBreaker({
     name: "order-service",
     failureThreshold: 5,
     resetTimeoutMs: 3000
   });
-  const breakerFor = (url: string) => (url.startsWith(orderServiceUrl) ? orderBreaker : userBreaker);
+  const breakerFor = (url: string) =>
+    url.startsWith(orderServiceUrl) ? orderBreaker : userBreaker;
 
   // Idempotent reads retry transient 502/503/504 and network errors. Writes are only retried
   // on 502/503 (request rejected before processing), never on timeouts, to avoid duplicates.

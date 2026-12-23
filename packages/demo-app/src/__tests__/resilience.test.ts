@@ -143,7 +143,11 @@ describe("fetchWithResilience", () => {
       res.writeHead(503);
       res.end();
     });
-    const breaker = new CircuitBreaker({ name: "svc", failureThreshold: 2, resetTimeoutMs: 60_000 });
+    const breaker = new CircuitBreaker({
+      name: "svc",
+      failureThreshold: 2,
+      resetTimeoutMs: 60_000
+    });
     const opts = { retry: { retries: 0, sleep: noSleep }, breaker };
     await fetchWithResilience(`http://127.0.0.1:${up.port}/x`, ctx(), opts);
     await fetchWithResilience(`http://127.0.0.1:${up.port}/x`, ctx(), opts);
