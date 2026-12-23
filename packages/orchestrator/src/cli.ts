@@ -13,6 +13,7 @@ async function main() {
       "mission-id": { type: "string" },
       "duration-hours": { type: "string", default: "6" },
       "max-cycles": { type: "string" },
+      objective: { type: "string" },
       "pause-seconds": { type: "string", default: "15" }
     },
     allowPositionals: true
@@ -37,6 +38,7 @@ async function main() {
       durationMs,
       cyclePauseMs,
       ...(maxCycles !== undefined ? { maxCycles } : {}),
+      ...(values.objective ? { objective: values.objective } : {}),
       signal: ac.signal
     });
     console.log(JSON.stringify(summary, null, 2));
@@ -68,7 +70,7 @@ async function main() {
     [
       "AFTERSHOCK NightShift CLI",
       "Usage:",
-      "  nightshift start [--mission-id <id>] [--duration-hours 6] [--max-cycles N] [--pause-seconds 15]",
+      "  nightshift start [--mission-id <id>] [--duration-hours 6] [--max-cycles N] [--pause-seconds 15] [--objective <text>]",
       "  nightshift resume --mission-id <id>"
     ].join("\n")
   );

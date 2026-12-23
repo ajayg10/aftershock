@@ -31,6 +31,12 @@ export interface ProxyRulePayload {
   readonly durationMs: number;
 }
 
+export interface ProxyRuleStatus extends ProxyRulePayload {
+  readonly id: string;
+  /** Requests the proxy has actually faulted under this rule; absent on a proxy predating the counter. */
+  readonly injectedCount?: number;
+}
+
 export class ProxyFaultAdapter {
   private readonly baseUrl: string;
   private readonly token: string;
@@ -55,6 +61,19 @@ export class ProxyFaultAdapter {
     }
     const body = (await res.json()) as { rule: { id: string } };
     return body.rule.id;
+  }
+
+  /** Live rules with how many requests each has really faulted so far (proof of injection). */
+  async listRules(): Promise<ProxyRuleStatus[]> {
+    const res = await fetch(`${this.baseUrl}/_chaos/rules`, {
+      headers: { "x-chaos-token": this.token },
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!res.ok) {
+      throw new Error(`chaos-proxy listRules failed (${res.status}): ${await res.text()}`);
+    }
+    const body = (await res.json()) as { rules: ProxyRuleStatus[] };
+    return body.rules;
   }
 
   async removeRule(ruleId: string): Promise<void> {

@@ -37,14 +37,15 @@ export function Plug() {
           onEnter: () => timeline.play()
         });
       }
-      Draggable.create(".cord", {
+      // Read the position from the instance GSAP returns instead of relying on `this` in the callback.
+      const [cord] = Draggable.create(".cord", {
         type: "y",
         zIndexBoost: false,
         bounds: { minY: 0, maxY: 150 },
         onDragStart: () => (page.dragging = true),
-        onDragEnd: function (this: Draggable) {
+        onDragEnd: () => {
           page.dragging = false;
-          release(this.y);
+          release(cord?.y ?? 0);
         }
       });
     },

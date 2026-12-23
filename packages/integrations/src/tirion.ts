@@ -37,6 +37,8 @@ const FORWARDED_ENV_KEYS = [
   "TMP",
   "SYSTEMROOT",
   "COMSPEC",
+  "PATHEXT",
+  "WINDIR",
   "TIRION_HOME",
   "TIRION_SETTINGS_PATH",
   "TIRION_VORTEX_TOKEN",
@@ -48,7 +50,7 @@ const FORWARDED_ENV_KEYS = [
   "GEMINI_API_KEY"
 ] as const;
 
-function collectAllowedTirionEnv(env: NodeJS.ProcessEnv): Record<string, string> {
+export function collectAllowedTirionEnv(env: NodeJS.ProcessEnv): Record<string, string> {
   const result: Record<string, string> = {};
   for (const key of FORWARDED_ENV_KEYS) {
     const val = env[key];
@@ -169,13 +171,35 @@ export class TirionWorker {
   }
 }
 
-async function captureChangedFiles(cwd: string): Promise<string[]> {
+/**
+ * Lists new files that git does not track yet, honouring .gitignore so ignored files are never
+ * reported. Paths are relative to `cwd`, use forward slashes and are limited to `pathspec`.
+ */
+export async function listUntrackedFiles(cwd: string, pathspec: string): Promise<string[]> {
   try {
-    const { stdout } = await execFileAsync("git", ["status", "--porcelain", "--", "packages"], {
-      cwd,
-      timeout: 10_000,
-      windowsHide: true
-    });
+    const { stdout } = await execFileAsync(
+      "git",
+      ["ls-files", "--others", "--exclude-standard", "-z", "--", pathspec],
+      { cwd, timeout: 10_000, maxBuffer: 2 * 1024 * 1024, windowsHide: true }
+    );
+    return stdout.split("\0").filter((file) => file.length > 0);
+  } catch {
+    return [];
+  }
+}
+
+export async function captureChangedFiles(cwd: string): Promise<string[]> {
+  try {
+    // --untracked-files=all lists each new file instead of collapsing a new directory to `dir/`.
+    const { stdout } = await execFileAsync(
+      "git",
+      ["status", "--porcelain", "--untracked-files=all", "--", "packages"],
+      {
+        cwd,
+        timeout: 10_000,
+        windowsHide: true
+      }
+    );
     return stdout
       .split(/\r?\n/)
       .filter((line) => line.trim().length > 0)
@@ -185,7 +209,24 @@ async function captureChangedFiles(cwd: string): Promise<string[]> {
   }
 }
 
-async function captureGitDiff(cwd: string): Promise<string> {
+/** Diff of one untracked file against an empty file, so it appears as a new file in the patch. */
+async function diffNewFile(cwd: string, file: string): Promise<string> {
+  try {
+    const { stdout } = await execFileAsync(
+      "git",
+      ["diff", "--no-color", "--no-index", "--", "/dev/null", file],
+      { cwd, timeout: 10_000, maxBuffer: 2 * 1024 * 1024, windowsHide: true }
+    );
+    return stdout;
+  } catch (error) {
+    // `git diff --no-index` exits with 1 when the files differ, which is the expected result here.
+    const failure = error as { code?: number; stdout?: string };
+    return failure.code === 1 && typeof failure.stdout === "string" ? failure.stdout : "";
+  }
+}
+
+export async function captureGitDiff(cwd: string): Promise<string> {
+  let tracked = "";
   try {
     const { stdout } = await execFileAsync("git", ["diff", "--no-color", "--", "packages"], {
       cwd,
@@ -193,8 +234,14 @@ async function captureGitDiff(cwd: string): Promise<string> {
       maxBuffer: 2 * 1024 * 1024,
       windowsHide: true
     });
-    return stdout;
+    tracked = stdout;
   } catch {
-    return "";
+    tracked = "";
   }
+  const untracked = await listUntrackedFiles(cwd, "packages");
+  const newFileDiffs: string[] = [];
+  for (const file of untracked) {
+    newFileDiffs.push(await diffNewFile(cwd, file));
+  }
+  return [tracked, ...newFileDiffs].filter((part) => part.length > 0).join("");
 }

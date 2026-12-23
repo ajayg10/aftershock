@@ -57,6 +57,13 @@ function createCycleModel(options?: { failFirstCycle?: boolean }) {
   });
 }
 
+function readLog(missionDir: string): Array<Record<string, unknown>> {
+  return readFileSync(join(missionDir, "mission.log.jsonl"), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
 describe("NightShiftRunner unattended multi-cycle mode", () => {
   it("runs multiple scheduled cycles and persists nightshift-summary.json", async () => {
     const runsDir = mkdtempSync(join(tmpdir(), "aftershock-ns-"));
@@ -82,6 +89,48 @@ describe("NightShiftRunner unattended multi-cycle mode", () => {
     const logText = readFileSync(join(summary.missionDir, "mission.log.jsonl"), "utf8");
     expect(logText).toContain("nightshift_started");
     expect(logText).toContain("nightshift_completed");
+  });
+
+  it("adds the operator objective to the cycle prompt and the nightshift_started log", async () => {
+    const runsDir = mkdtempSync(join(tmpdir(), "aftershock-ns-obj-"));
+    cleanups.push(() => rmSync(runsDir, { recursive: true, force: true }));
+
+    const cfg = loadConfig({ env: { RUNS_DIR: runsDir, CHAOS_ARMED: "false" } });
+    const summary = await new NightShiftRunner(cfg).run({
+      missionId: "ns-objective-1",
+      durationMs: 20_000,
+      cyclePauseMs: 20,
+      maxCycles: 1,
+      objective: "Test network-jitter on order-service",
+      modelProvider: createCycleModel()
+    });
+
+    const events = readLog(summary.missionDir);
+    expect(events.find((e) => e.event === "nightshift_started")?.objective).toBe(
+      "Test network-jitter on order-service"
+    );
+    const prompt = String(events.find((e) => e.event === "mission_cycle_started")?.prompt);
+    expect(prompt).toContain("Autonomous Night Shift Cycle #1");
+    expect(prompt).toContain("Operator objective: Test network-jitter on order-service");
+  });
+
+  it("keeps the prompt and log unchanged without an objective", async () => {
+    const runsDir = mkdtempSync(join(tmpdir(), "aftershock-ns-noobj-"));
+    cleanups.push(() => rmSync(runsDir, { recursive: true, force: true }));
+
+    const cfg = loadConfig({ env: { RUNS_DIR: runsDir, CHAOS_ARMED: "false" } });
+    const summary = await new NightShiftRunner(cfg).run({
+      missionId: "ns-no-objective-1",
+      durationMs: 20_000,
+      cyclePauseMs: 20,
+      maxCycles: 1,
+      modelProvider: createCycleModel()
+    });
+
+    const events = readLog(summary.missionDir);
+    expect(events.find((e) => e.event === "nightshift_started")).not.toHaveProperty("objective");
+    const prompt = String(events.find((e) => e.event === "mission_cycle_started")?.prompt);
+    expect(prompt).not.toContain("Operator objective");
   });
 
   it("recovers from a cycle error and respects emergency kill switch", async () => {

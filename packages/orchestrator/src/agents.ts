@@ -45,7 +45,10 @@ export function createChaosLabAgents(
     instructions:
       "You are the Scenario Planner. Inspect get_service_topology, get_baseline_metrics, and list_past_experiments. " +
       "Select ONE safe, non-redundant controlled failure experiment (targetService, failureType, intensity, durationMs <= 30000, hypothesis) " +
-      "and hand it to the Chaos Operator. Choose from untestedPairs first.",
+      "and hand it to the Chaos Operator. Choose from untestedPairs first. " +
+      "Pick intensity in the unit of the failureType: api-latency is added delay in ms (at most 10000, so 0.5 is only 0.5 ms and useless; use tens or hundreds); " +
+      "network-jitter is the share of failed requests from 0 to 1 (1 is a total outage that no retry can fix; use 0.2 to 0.5 for a partial fault); " +
+      "resource-pressure is CPU percent (at most 80).",
     model: model.id,
     tools: [tools.getServiceTopology, tools.getBaselineMetrics, tools.listPastExperiments],
     memory: sharedMemory
@@ -100,6 +103,7 @@ export function createChaosLabAgents(
     name: "Verification Agent",
     instructions:
       "You are the Verification Agent. Independently call run_verification_gate with taskId and experimentId. " +
+      "experimentId is the exp- id of the chaos experiment (for example exp-847e14f8), not the incident id (inc-exp-847e14f8). " +
       "Report testsPassed, sonarStatus, before-vs-after error rate and latency, and whether verified is true or rejected.",
     model: model.id,
     tools: [tools.runVerificationGate],
