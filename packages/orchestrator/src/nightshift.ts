@@ -10,6 +10,8 @@ export interface NightShiftOptions {
   readonly durationMs?: number;
   readonly cyclePauseMs?: number;
   readonly maxCycles?: number;
+  /** Focus chosen by the operator; added to every cycle prompt and written to the start log. */
+  readonly objective?: string;
   readonly modelProvider?: ModelProvider;
   readonly signal?: AbortSignal;
 }
@@ -32,6 +34,7 @@ export class NightShiftRunner {
     const durationMs = options.durationMs ?? 6 * 60 * 60 * 1000;
     const cyclePauseMs = options.cyclePauseMs ?? 15_000;
     const maxCycles = options.maxCycles ?? Number.POSITIVE_INFINITY;
+    const objective = options.objective?.trim() ? options.objective.trim() : undefined;
     const startedAtMs = Date.now();
     const deadlineMs = startedAtMs + durationMs;
 
@@ -43,7 +46,8 @@ export class NightShiftRunner {
     orchestrator.appendLog("nightshift_started", {
       durationMs,
       cyclePauseMs,
-      maxCycles: Number.isFinite(maxCycles) ? maxCycles : "unbounded"
+      maxCycles: Number.isFinite(maxCycles) ? maxCycles : "unbounded",
+      ...(objective !== undefined ? { objective } : {})
     });
 
     let cyclesCompleted = 0;
@@ -69,7 +73,9 @@ export class NightShiftRunner {
         const result = resuming
           ? await orchestrator.resumeFromCheckpoint(options.signal)
           : await orchestrator.runCycle(
-              `Autonomous Night Shift Cycle #${cycleNumber}. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.`,
+              `Autonomous Night Shift Cycle #${cycleNumber}. Plan one non-redundant controlled chaos experiment, observe telemetry, diagnose issues, recover via Tirion if needed, verify, and report.${
+                objective !== undefined ? ` Operator objective: ${objective}` : ""
+              }`,
               options.signal
             );
         if (result.status === "succeeded") {

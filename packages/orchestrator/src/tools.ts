@@ -109,6 +109,18 @@ async function execNpmCommand(
   }
 }
 
+/**
+ * Turns an incident id (`inc-exp-847e14f8`) into the id of its experiment (`exp-847e14f8`) by
+ * removing one leading `inc-` when the rest starts with `exp-`. Every other value is returned
+ * unchanged, so an id that is really unknown still fails later where the evidence is looked up.
+ */
+export function incidentIdToExperimentId(id: string): string {
+  const prefix = "inc-";
+  return id.startsWith(prefix) && id.slice(prefix.length).startsWith("exp-")
+    ? id.slice(prefix.length)
+    : id;
+}
+
 /** Minimum p95 latency reduction a replay must show when the original run had no errors. */
 const MIN_P95_IMPROVEMENT_RATIO = 0.2;
 
@@ -270,7 +282,13 @@ export function createChaosLabTools(ctx: MissionToolContext) {
           "resource-pressure"
         ]
       },
-      intensity: { type: "number" },
+      intensity: {
+        type: "number",
+        description:
+          "Fault strength; the unit depends on failureType. api-latency: added delay in milliseconds (0.5 means 0.5 ms, which is useless; use tens or hundreds of ms, at most 10000). " +
+          "network-jitter: share of failed requests from 0 to 1 (1 is a total outage that no retry can fix; 0.2 to 0.5 is a partial fault). " +
+          "resource-pressure: CPU percent, at most 80. Other failure types ignore it."
+      },
       durationMs: { type: "integer" },
       hypothesis: { type: "string" }
     },
@@ -337,7 +355,7 @@ export function createChaosLabTools(ctx: MissionToolContext) {
       experimentId: { type: "string" }
     },
     execute: (input: JsonObject) => {
-      const expId = String(input.experimentId ?? "");
+      const expId = incidentIdToExperimentId(String(input.experimentId ?? ""));
       const exp = ctx.chaosEngine.getExperiment(expId);
       const obsPath = join(ctx.config.RUNS_DIR, "observations", `${expId}.json`);
       const baselinePath = join(ctx.config.RUNS_DIR, "baseline", "baseline-report.json");
@@ -405,7 +423,7 @@ export function createChaosLabTools(ctx: MissionToolContext) {
     },
     execute: async (input: JsonObject) => {
       const incidentId = String(input.incidentId ?? "");
-      const experimentId = String(input.experimentId ?? "");
+      const experimentId = incidentIdToExperimentId(String(input.experimentId ?? ""));
       const recommendedFix = String(input.recommendedFix ?? "");
       const taskId = `task-${incidentId}`;
       const taskDir = join(tasksDir, taskId);
@@ -510,7 +528,7 @@ export function createChaosLabTools(ctx: MissionToolContext) {
     },
     execute: async (input: JsonObject) => {
       const taskId = String(input.taskId ?? "");
-      const experimentId = String(input.experimentId ?? "");
+      const experimentId = incidentIdToExperimentId(String(input.experimentId ?? ""));
       const fixApplied = await hasDemoAppPatch(repoRoot);
       const state = { restoreAttempted: false };
       try {

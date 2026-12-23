@@ -12,7 +12,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "@aftershock/shared";
-import { createChaosLabTools, replayRejectionReason, type MissionToolContext } from "../tools.js";
+import {
+  createChaosLabTools,
+  incidentIdToExperimentId,
+  replayRejectionReason,
+  type MissionToolContext
+} from "../tools.js";
 
 const tempDirs: string[] = [];
 
@@ -249,6 +254,24 @@ describe("invoke_tirion_recovery evidence", { timeout: 30_000 }, () => {
     expect(evidence).not.toBe("{}");
   });
 
+  it("uses the experiment id when the incident id was passed as experimentId", async () => {
+    const h = createHarness();
+    const observationText = writeObservation(h.runsDir, "exp-1");
+
+    const out = await recover(h, {
+      incidentId: "inc-exp-1",
+      experimentId: "inc-exp-1",
+      recommendedFix: "retry"
+    });
+
+    expect(out.status).toBe("ready_for_verification");
+    expect(out.experimentId).toBe("exp-1");
+    expect(out.incidentId).toBe("inc-exp-1");
+    expect(
+      readFileSync(join(h.missionDir, "tasks", "task-inc-exp-1", "evidence.json"), "utf8")
+    ).toBe(observationText);
+  });
+
   it("prefers the incident file over the observation", async () => {
     const h = createHarness();
     writeObservation(h.runsDir, "exp-1");
@@ -345,7 +368,84 @@ describe("replayRejectionReason", () => {
   });
 });
 
+describe("incidentIdToExperimentId", () => {
+  it("removes one leading inc- when the rest starts with exp-", () => {
+    expect(incidentIdToExperimentId("inc-exp-847e14f8")).toBe("exp-847e14f8");
+    expect(incidentIdToExperimentId("inc-exp-inc-exp-1")).toBe("exp-inc-exp-1");
+  });
+
+  it("leaves every other value unchanged", () => {
+    for (const id of [
+      "exp-847e14f8",
+      "",
+      "inc-",
+      "inc-1",
+      "inc-inc-exp-1",
+      "INC-exp-1",
+      " inc-exp-1",
+      "task-inc-exp-1"
+    ]) {
+      expect(incidentIdToExperimentId(id)).toBe(id);
+    }
+  });
+});
+
 describe("run_verification_gate", () => {
+  it("verifies a patch when it is called with the incident id instead of the experiment id", async () => {
+    const h = createHarness();
+    writeObservation(h.runsDir, "exp-1");
+    write(h.repo, "packages/demo-app/src/__tests__/new.test.ts", "// new test\n");
+
+    const result = (await h.tools.runVerificationGate.execute(
+      { taskId: "task-inc-1", experimentId: "inc-exp-1" },
+      {} as never
+    )) as Record<string, unknown>;
+
+    expect(result.experimentId).toBe("exp-1");
+    expect(result.fixApplied).toBe(true);
+    expect(result.rejectionReasons).toEqual([]);
+    expect(result.verified).toBe(true);
+    expect(existsSync(join(h.repo, "packages/demo-app/src/__tests__/new.test.ts"))).toBe(true);
+  }, 60_000);
+
+  it("still throws and rolls back for an unknown id given as an incident id", async () => {
+    const h = createHarness();
+    write(h.repo, "packages/demo-app/src/a.ts", "export const a = 99;\n");
+
+    await expect(
+      h.tools.runVerificationGate.execute(
+        { taskId: "task-inc-1", experimentId: "inc-exp-unknown" },
+        {} as never
+      )
+    ).rejects.toThrow(/Original experiment 'exp-unknown' evidence not found/);
+
+    expect(readFileSync(join(h.repo, "packages/demo-app/src/a.ts"), "utf8")).toBe(
+      "export const a = 1;\n"
+    );
+    expect(calls(h)).toEqual(["demo:up"]);
+    expect(h.logs).toContainEqual({
+      event: "verification_rollback_restore",
+      data: { taskId: "task-inc-1", reason: "gate_threw", restored: true }
+    });
+  }, 60_000);
+
+  it("does not rewrite an id that is not an incident id of an experiment", async () => {
+    const h = createHarness();
+    writeObservation(h.runsDir, "exp-1");
+    write(h.repo, "packages/demo-app/src/a.ts", "export const a = 99;\n");
+
+    await expect(
+      h.tools.runVerificationGate.execute(
+        { taskId: "task-inc-1", experimentId: "inc-1" },
+        {} as never
+      )
+    ).rejects.toThrow(/Original experiment 'inc-1' evidence not found/);
+
+    expect(readFileSync(join(h.repo, "packages/demo-app/src/a.ts"), "utf8")).toBe(
+      "export const a = 1;\n"
+    );
+  }, 60_000);
+
   it("rejects a patch whose replay failed as often as the original run", async () => {
     const h = createHarness({ replayObservation: OBSERVATION });
     writeObservation(h.runsDir, "exp-1");
