@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "@aftershock/shared";
-import { createChaosLabTools, type MissionToolContext } from "../tools.js";
+import { createChaosLabTools, replayRejectionReason, type MissionToolContext } from "../tools.js";
 
 const tempDirs: string[] = [];
 
@@ -95,6 +95,12 @@ const OBSERVATION = {
   recoveryTimeMs: 200
 };
 
+/** Replay result of a patch that really helped: the error rate dropped from the original 0.5. */
+const IMPROVED_REPLAY_OBSERVATION = {
+  workload: { errorRate: 0.1, latencyMs: { p95: 100 }, failureCount: 1 },
+  recoveryTimeMs: 100
+};
+
 const TIRION_RESULT = {
   taskId: "task-inc-1",
   exitCode: 0,
@@ -114,7 +120,11 @@ interface Harness {
   readonly tools: ReturnType<typeof createChaosLabTools>;
 }
 
-function createHarness(options?: { sonarStatus?: string; observeError?: Error }): Harness {
+function createHarness(options?: {
+  sonarStatus?: string;
+  observeError?: Error;
+  replayObservation?: typeof OBSERVATION;
+}): Harness {
   const repo = createRepo();
   const runsDir = tempDir("aftershock-tools-runs-");
   const missionDir = join(runsDir, "missions", "m1");
@@ -143,7 +153,7 @@ function createHarness(options?: { sonarStatus?: string; observeError?: Error })
         if (options?.observeError) {
           throw options.observeError;
         }
-        return OBSERVATION;
+        return options?.replayObservation ?? IMPROVED_REPLAY_OBSERVATION;
       },
       waitForRecovery: async () => ({ recoveryTimeMs: 100 })
     },
@@ -282,7 +292,84 @@ describe("tirion rollback before a new attempt", { timeout: 30_000 }, () => {
   });
 });
 
+describe("replayRejectionReason", () => {
+  const noErrors = { errorRate: 0, p95LatencyMs: 100 };
+
+  it("rejects 18/18 failures before and after", () => {
+    expect(
+      replayRejectionReason(
+        { errorRate: 18 / 18, p95LatencyMs: 100 },
+        { errorRate: 18 / 18, p95LatencyMs: 50 }
+      )
+    ).toBe("Replay error rate did not improve (1 -> 1)");
+  });
+
+  it("rejects a worsened error rate, also when there were no errors before", () => {
+    expect(
+      replayRejectionReason(
+        { errorRate: 0.2, p95LatencyMs: 100 },
+        { errorRate: 0.5, p95LatencyMs: 10 }
+      )
+    ).toBe("Replay error rate worsened (0.2 -> 0.5)");
+    expect(replayRejectionReason(noErrors, { errorRate: 0.1, p95LatencyMs: 10 })).toBe(
+      "Replay error rate worsened (0 -> 0.1)"
+    );
+  });
+
+  it("accepts a lower error rate even when latency got worse", () => {
+    expect(
+      replayRejectionReason(
+        { errorRate: 1, p95LatencyMs: 100 },
+        { errorRate: 0.5, p95LatencyMs: 900 }
+      )
+    ).toBeUndefined();
+  });
+
+  it("requires p95 latency at least 20% lower when there were no errors", () => {
+    expect(replayRejectionReason(noErrors, { errorRate: 0, p95LatencyMs: 80 })).toBeUndefined();
+    expect(replayRejectionReason(noErrors, { errorRate: 0, p95LatencyMs: 50 })).toBeUndefined();
+    const reason = "Replay p95 latency did not improve by at least 20% (100 ms -> 81 ms)";
+    expect(replayRejectionReason(noErrors, { errorRate: 0, p95LatencyMs: 81 })).toBe(reason);
+    expect(replayRejectionReason(noErrors, { errorRate: 0, p95LatencyMs: 100 })).toMatch(
+      /did not improve by at least 20%/
+    );
+    expect(replayRejectionReason(noErrors, { errorRate: 0, p95LatencyMs: 150 })).toMatch(
+      /did not improve by at least 20%/
+    );
+  });
+
+  it("rejects when there is no latency to improve", () => {
+    expect(
+      replayRejectionReason({ errorRate: 0, p95LatencyMs: 0 }, { errorRate: 0, p95LatencyMs: 0 })
+    ).toMatch(/did not improve by at least 20%/);
+  });
+});
+
 describe("run_verification_gate", () => {
+  it("rejects a patch whose replay failed as often as the original run", async () => {
+    const h = createHarness({ replayObservation: OBSERVATION });
+    writeObservation(h.runsDir, "exp-1");
+    write(h.repo, "packages/demo-app/src/__tests__/new.test.ts", "// new test\n");
+
+    const result = await gate(h);
+
+    expect(result.verified).toBe(false);
+    expect(result.rejectionReasons).toEqual(["Replay error rate did not improve (0.5 -> 0.5)"]);
+  }, 60_000);
+
+  it("rejects a patch whose replay error rate got worse", async () => {
+    const h = createHarness({
+      replayObservation: { ...OBSERVATION, workload: { ...OBSERVATION.workload, errorRate: 0.9 } }
+    });
+    writeObservation(h.runsDir, "exp-1");
+    write(h.repo, "packages/demo-app/src/__tests__/new.test.ts", "// new test\n");
+
+    const result = await gate(h);
+
+    expect(result.verified).toBe(false);
+    expect(result.rejectionReasons).toEqual(["Replay error rate worsened (0.5 -> 0.9)"]);
+  }, 60_000);
+
   it("rejects a run with no patch even though every other check passes", async () => {
     const h = createHarness();
     writeObservation(h.runsDir, "exp-1");

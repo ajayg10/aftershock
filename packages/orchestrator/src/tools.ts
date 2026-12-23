@@ -109,6 +109,34 @@ async function execNpmCommand(
   }
 }
 
+/** Minimum p95 latency reduction a replay must show when the original run had no errors. */
+const MIN_P95_IMPROVEMENT_RATIO = 0.2;
+
+/**
+ * Compares the replayed chaos experiment with the original run. Returns the rejection reason, or
+ * undefined when the replay shows a measured improvement: a lower error rate, or, when the original
+ * run had no errors, a p95 latency at least 20 percent lower.
+ */
+export function replayRejectionReason(
+  before: { readonly errorRate: number; readonly p95LatencyMs: number },
+  after: { readonly errorRate: number; readonly p95LatencyMs: number }
+): string | undefined {
+  if (after.errorRate > before.errorRate) {
+    return `Replay error rate worsened (${before.errorRate} -> ${after.errorRate})`;
+  }
+  if (before.errorRate > 0) {
+    return after.errorRate < before.errorRate
+      ? undefined
+      : `Replay error rate did not improve (${before.errorRate} -> ${after.errorRate})`;
+  }
+  const improved =
+    after.p95LatencyMs < before.p95LatencyMs &&
+    after.p95LatencyMs <= before.p95LatencyMs * (1 - MIN_P95_IMPROVEMENT_RATIO);
+  return improved
+    ? undefined
+    : `Replay p95 latency did not improve by at least 20% (${before.p95LatencyMs} ms -> ${after.p95LatencyMs} ms)`;
+}
+
 export function createChaosLabTools(ctx: MissionToolContext) {
   const repoRoot = ctx.repoRoot ?? findRepoRoot();
   const tasksDir = join(ctx.missionDir, "tasks");
@@ -417,7 +445,8 @@ export function createChaosLabTools(ctx: MissionToolContext) {
         `1. Inspect packages/demo-app/src/order-service.ts, api-gateway.ts, and service-kit.ts.`,
         `2. Implement a clean, targeted resilience improvement (such as bounded retry with exponential backoff on transient 502/503/network errors, circuit breaker, or graceful fallback) without breaking baseline API contracts.`,
         `3. Add or update unit tests in packages/demo-app/src/__tests__/ covering the recovery behavior.`,
-        `4. Run npm run build and npm test to verify your changes compile and pass locally.`
+        `4. Run npm run build and npx vitest run packages/demo-app to verify your changes compile and pass. Do not run the full test suite: the verification gate runs it after you finish.`,
+        `5. The verification gate replays the same fault and only accepts the patch if the error rate drops, or p95 latency drops by at least 20 percent when there were no errors.`
       ].join("\n");
 
       await rollbackDemoApp(repoRoot);
@@ -589,10 +618,15 @@ export function createChaosLabTools(ctx: MissionToolContext) {
         afterFailedRequests = replayObs.workload.failureCount;
         recoveryTimeMs = rec.recoveryTimeMs;
 
-        if (afterErrorRate > origObs.workload.errorRate) {
-          rejectionReasons.push(
-            `Replay error rate worsened (${origObs.workload.errorRate} -> ${afterErrorRate})`
-          );
+        const replayRejection = replayRejectionReason(
+          {
+            errorRate: origObs.workload.errorRate,
+            p95LatencyMs: origObs.workload.latencyMs.p95
+          },
+          { errorRate: afterErrorRate, p95LatencyMs: afterP95LatencyMs }
+        );
+        if (replayRejection !== undefined) {
+          rejectionReasons.push(replayRejection);
         }
       }
     }
