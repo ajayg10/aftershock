@@ -2,6 +2,7 @@
   "name": "aftershock-nightshift-chaos-lab",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "AFTERSHOCK — NIGHTSHIFT CHAOS LAB: Autonomous AI-powered chaos engineering and incident-response platform.",
   "type": "module",
   "engines": {

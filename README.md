@@ -20,7 +20,12 @@ AFTERSHOCK (NIGHTSHIFT CHAOS LAB) is an autonomous AI-powered chaos engineering 
 - **Tirion CLI** (`tirion` on `PATH`, or `TIRION_BIN` / `%LOCALAPPDATA%\Programs\tirion\tirion.exe`) authenticated with a coding provider (`tirion auth`)
 - **SonarQube Cloud** organization, project key (`ajayg10_aftershock`), and `SONAR_TOKEN`
 - **Omega Model Provider** (`OMEGA_MODEL_SPEC` + vendor API key, e.g. `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY`)
-- AI tools used: Tirion (main build tool), Claude Code (landing page UI).
+
+## AI Tools Used
+
+- **Tirion CLI** with Claude Sonnet: main build tool, and the coding agent that writes recovery patches during missions
+- **Claude Code**: landing page UI, reviewing Tirion's changes, small manual edits, and running and recording the missions
+- **Google Gemini** (Flash-Lite): model behind the 8 Omega agents in the recorded missions
 
 ## Setup & Running Locally
 
@@ -101,3 +106,7 @@ npm test
 - Target URLs must resolve to loopback (`127.0.0.1` / `localhost`).
 - Docker operations verify container labels `nightshift.isolated=true` and `com.docker.compose.project=aftershock-demo`.
 - Every active experiment enforces a hard duration ceiling (`120_000` ms), automatic timeout watchdog, LIFO rollback stack, boot-time reconciliation (`reconcileOnBoot`), and `POST /api/emergency-stop`.
+
+## License
+
+Released under the [MIT License](./LICENSE).
