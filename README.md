@@ -47,7 +47,7 @@ flowchart LR
 
 ### AI Tools Used
 
-- **Tirion CLI** with Claude Sonnet: main build tool, and the coding agent that writes recovery patches during missions.
+- **Tirion (App & CLI)** with Claude Sonnet: main build tool (including UI changes and core feature development), and the headless coding agent that writes recovery patches during missions.
 - **Claude Code**: used for small manual edits and recording the missions.
 - **Google Gemini** (Flash-Lite): model behind the 8 Omega agents in the recorded missions.
 
