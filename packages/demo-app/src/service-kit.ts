@@ -187,6 +187,156 @@ export function createServiceApp(
   return { app, logger, metrics };
 }
 
+export type CircuitState = "closed" | "open" | "half-open";
+
+export class CircuitOpenError extends Error {
+  constructor(readonly circuit: string) {
+    super(`Circuit breaker open for ${circuit}`);
+    this.name = "CircuitOpenError";
+  }
+}
+
+export interface CircuitBreakerOptions {
+  name?: string;
+  /** Consecutive failures that trip the breaker. */
+  failureThreshold?: number;
+  /** How long the breaker stays open before allowing a single probe. */
+  resetTimeoutMs?: number;
+  now?: () => number;
+}
+
+/** Minimal consecutive-failure circuit breaker with a single half-open probe. */
+export class CircuitBreaker {
+  readonly name: string;
+  private readonly failureThreshold: number;
+  private readonly resetTimeoutMs: number;
+  private readonly now: () => number;
+  private failures = 0;
+  private openedAt = 0;
+  private current: CircuitState = "closed";
+  private probeInFlight = false;
+
+  constructor(options: CircuitBreakerOptions = {}) {
+    this.name = options.name ?? "upstream";
+    this.failureThreshold = options.failureThreshold ?? 5;
+    this.resetTimeoutMs = options.resetTimeoutMs ?? 5000;
+    this.now = options.now ?? Date.now;
+  }
+
+  get state(): CircuitState {
+    if (this.current === "open" && this.now() - this.openedAt >= this.resetTimeoutMs) {
+      return "half-open";
+    }
+    return this.current;
+  }
+
+  /** Returns true if a request may proceed (claims the probe slot when half-open). */
+  tryAcquire(): boolean {
+    const state = this.state;
+    if (state === "closed") return true;
+    if (state === "half-open" && !this.probeInFlight) {
+      this.current = "half-open";
+      this.probeInFlight = true;
+      return true;
+    }
+    return false;
+  }
+
+  recordSuccess(): void {
+    this.failures = 0;
+    this.current = "closed";
+    this.probeInFlight = false;
+  }
+
+  recordFailure(): void {
+    this.probeInFlight = false;
+    this.failures += 1;
+    if (this.current === "half-open" || this.failures >= this.failureThreshold) {
+      this.current = "open";
+      this.openedAt = this.now();
+    }
+  }
+
+  retryAfterSeconds(): number {
+    const remaining = this.resetTimeoutMs - (this.now() - this.openedAt);
+    return Math.max(1, Math.ceil(remaining / 1000));
+  }
+}
+
+export interface RetryOptions {
+  /** Extra attempts after the first one. */
+  retries?: number;
+  baseDelayMs?: number;
+  maxDelayMs?: number;
+  /** Response statuses treated as transient. */
+  retryStatuses?: readonly number[];
+  /** Retry when fetch itself throws (connection error / timeout). */
+  retryOnNetworkError?: boolean;
+  sleep?: (ms: number) => Promise<void>;
+  random?: () => number;
+}
+
+export const TRANSIENT_STATUSES: readonly number[] = [502, 503, 504];
+
+/** Exponential backoff with equal jitter: half deterministic, half random. */
+export function computeBackoffDelay(
+  attempt: number,
+  baseDelayMs: number,
+  maxDelayMs: number,
+  random: () => number = Math.random
+): number {
+  const ceiling = Math.min(maxDelayMs, baseDelayMs * 2 ** attempt);
+  return Math.round(ceiling / 2 + random() * (ceiling / 2));
+}
+
+/**
+ * fetchWithCorrelation plus bounded retry (exponential backoff + jitter) on transient
+ * failures, optionally guarded by a circuit breaker. The final response is returned as-is
+ * so callers keep their existing status handling.
+ */
+export async function fetchWithResilience(
+  url: string,
+  ctx: CorrelationContext,
+  init: RequestInit & { timeoutMs?: number; retry?: RetryOptions; breaker?: CircuitBreaker } = {}
+): Promise<globalThis.Response> {
+  const { retry = {}, breaker, ...fetchInit } = init;
+  const retries = retry.retries ?? 2;
+  const baseDelayMs = retry.baseDelayMs ?? 50;
+  const maxDelayMs = retry.maxDelayMs ?? 500;
+  const statuses = retry.retryStatuses ?? TRANSIENT_STATUSES;
+  const retryOnNetworkError = retry.retryOnNetworkError ?? true;
+  const sleep = retry.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const random = retry.random ?? Math.random;
+
+  if (breaker && !breaker.tryAcquire()) {
+    throw new CircuitOpenError(breaker.name);
+  }
+
+  for (let attempt = 0; ; attempt += 1) {
+    const canRetry = attempt < retries;
+    let response: globalThis.Response | undefined;
+    try {
+      response = await fetchWithCorrelation(url, ctx, fetchInit);
+    } catch (error) {
+      if (!canRetry || !retryOnNetworkError) {
+        breaker?.recordFailure();
+        throw error;
+      }
+    }
+
+    if (response) {
+      if (!statuses.includes(response.status) || !canRetry) {
+        if (response.status >= 500) breaker?.recordFailure();
+        else breaker?.recordSuccess();
+        return response;
+      }
+      // Drain the body so the connection can be reused before retrying.
+      await response.body?.cancel().catch(() => undefined);
+    }
+    await sleep(computeBackoffDelay(attempt, baseDelayMs, maxDelayMs, random));
+  }
+}
+
 export async function fetchWithCorrelation(
   url: string,
   ctx: CorrelationContext,
