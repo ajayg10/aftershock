@@ -75,7 +75,10 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
+          # The scanner's git library cannot read this SHA-256 repository; runScan() uses the same options.
           npx @sonar/scan \
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }} \
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'ajayg10_aftershock' }} \
+            -Dsonar.scm.disabled=true \
+            -Dsonar.scm.exclusions.disabled=true \
             -Dsonar.token="$SONAR_TOKEN"
