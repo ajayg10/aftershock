@@ -140,9 +140,7 @@ aftershock/
 ├── runs/                      # Baselines, experiment records, observations, and NightShift evidence
 ├── ARCHITECTURE.md            # System design, data flow, and monorepo layout
 ├── AGENT_DESIGN.md            # 8-agent Omega workflow, tools, handoffs, and memory policies
-├── SAFETY.md                  # Isolation boundaries, dry-run default, watchdogs, and kill switch
-├── IMPLEMENTATION_PLAN.md     # Phased build roadmap
-└── DEMO.md                    # Under-3-minute demo script
+└── SAFETY.md                  # Isolation boundaries, dry-run default, watchdogs, and kill switch
 ```
 
 ---

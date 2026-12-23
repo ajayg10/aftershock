@@ -1,2 +1,0 @@
-{"timestamp":"2026-12-22T07:19:40.255Z","superstep":0,"phase":"after_superstep","completedNodeIds":["input"],"nextNodeIds":["mission_controller"]}
-{"timestamp":"2026-12-22T07:21:12.398Z","superstep":1,"phase":"failed","completedNodeIds":["input"],"nextNodeIds":[]}
