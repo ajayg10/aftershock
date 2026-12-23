@@ -261,6 +261,17 @@ describe("resilience matrix, scorecard & Omega SQLite memory API", () => {
     expect((await fetch(`${base}/nope/evidence`)).status).toBe(404);
   });
 
+  it("orders evidence manifest files by UTF-16 code units, not locale", () => {
+    const runsDir = mkdtempSync(join(tmpdir(), "aftershock-ev-order-"));
+    cleanups.push(() => rmSync(runsDir, { recursive: true, force: true }));
+    mkdirSync(join(runsDir, "sub"), { recursive: true });
+    for (const name of ["b.txt", "a.txt", "_z.txt", "sub/c.txt", "Z.txt"]) {
+      writeFileSync(join(runsDir, name), name);
+    }
+    const paths = buildEvidenceManifest("m-order", runsDir).files.map((f) => f.path);
+    expect(paths).toEqual(["Z.txt", "_z.txt", "a.txt", "b.txt", "sub/c.txt"]);
+  });
+
   it("handles empty runs directories, missing memory DB, and incident-detected cells", () => {
     const emptyDir = mkdtempSync(join(tmpdir(), "aftershock-res-empty-"));
     cleanups.push(() => rmSync(emptyDir, { recursive: true, force: true }));

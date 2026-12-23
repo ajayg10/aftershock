@@ -207,7 +207,9 @@ dt {
   letter-spacing: -0.04em;
 }
 .score small {
-  font: 400 1rem "Host Grotesk Variable";
+  font:
+    400 1rem "Host Grotesk Variable",
+    sans-serif;
   letter-spacing: 0;
 }
 
@@ -544,7 +546,9 @@ progress {
   visibility: hidden;
   background: #000;
   color: var(--bone);
-  font: 400 1.5rem "Host Grotesk Variable";
+  font:
+    400 1.5rem "Host Grotesk Variable",
+    sans-serif;
 }
 .dark-room[data-on] {
   visibility: visible;

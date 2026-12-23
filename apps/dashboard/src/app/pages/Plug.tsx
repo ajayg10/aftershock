@@ -76,13 +76,13 @@ export function Plug({ d }: { d: Data }) {
       type: "y",
       zIndexBoost: false,
       bounds: { minY: 0, maxY: 150 },
-      onDragEnd: function (this: Draggable) {
+      onDragEnd: () => {
         gsap.to(cord.current, {
           y: 0,
           duration: page.reduced ? 0 : 0.9,
           ease: "elastic.out(1, 0.4)"
         });
-        if (this.y >= THRESHOLD) void pull();
+        if (drag && drag.y >= THRESHOLD) void pull();
       }
     });
     return () => {

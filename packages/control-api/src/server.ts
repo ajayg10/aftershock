@@ -80,6 +80,10 @@ function slimCheckpoint(cp: {
   };
 }
 
+// UTF-16 code unit order, the same as Array#sort's default, but explicit so the
+// manifest hash is identical on every machine and locale.
+const compareCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 export function buildEvidenceManifest(missionId: string, dir: string) {
   const walk = (sub: string): string[] =>
     readdirSync(join(dir, sub), { withFileTypes: true }).flatMap((e) => {
@@ -88,7 +92,7 @@ export function buildEvidenceManifest(missionId: string, dir: string) {
     });
   const files = walk("")
     .filter((path) => !path.split("/").at(-1)!.includes(".sqlite"))
-    .sort()
+    .sort(compareCodeUnits)
     .map((path) => {
       const bytes = Buffer.from(
         readFileSync(join(dir, path)).toString("latin1").replace(/\r\n/g, "\n"),
