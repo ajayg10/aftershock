@@ -1,0 +1,24 @@
+{
+  "taskId": "task-inc-15851397",
+  "testsPassed": false,
+  "testsSummary": "est.ts:\u001b[2m243:57\u001b[22m\u001b[39m\n    \u001b[90m241| \u001b[39m      \u001b[35mawait\u001b[39m \u001b[35mnew\u001b[39m \u001b[33mPromise\u001b[39m((r) \u001b[33m=>\u001b[39m \u001b[34msetTimeout\u001b[39m(r\u001b[33m,\u001b[39m \u001b[34m50\u001b[39m))\u001b[33m;\u001b[39m\n    \u001b[90m242| \u001b[39m    }\n    \u001b[90m243| \u001b[39m    \u001b[34mexpect\u001b[39m(reachedChaosOp\u001b[33m,\u001b[39m \u001b[32m`child stderr: \u001b[39m\u001b[36m${\u001b[39mchildErr\u001b[36m}\u001b[39m\u001b[32m`\u001b[39m)\u001b[33m.\u001b[39m\u001b[34mtoBe\u001b[39m(\u001b[35mtrue\u001b[39m)\u001b[33m;\u001b[39m\n    \u001b[90m   | \u001b[39m                                                        \u001b[31m^\u001b[39m\n    \u001b[90m244| \u001b[39m\n    \u001b[90m245| \u001b[39m    \u001b[90m// Pull the plug!\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n",
+  "sonarStatus": "ERROR",
+  "sonarNewBugs": 0,
+  "sonarNewVulnerabilities": 0,
+  "beforeErrorRate": 0,
+  "afterErrorRate": 0,
+  "beforeP95LatencyMs": 1021.37,
+  "afterP95LatencyMs": 49.66,
+  "beforeFailedRequests": 0,
+  "afterFailedRequests": 0,
+  "recoveryTimeMs": 1535,
+  "verified": false,
+  "rejectionReasons": [
+    "No patch applied: no changes or new files under packages/demo-app",
+    "Regression tests or TypeScript build failed",
+    "SonarQube Quality Gate status is ERROR"
+  ],
+  "experimentId": "exp-15851397",
+  "fixApplied": false,
+  "restoreOutcome": "not_needed"
+}

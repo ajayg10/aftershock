@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-fe47b884",
+    "targetService": "user-service",
+    "failureType": "api-latency",
+    "intensity": 200,
+    "durationMs": 20000,
+    "hypothesis": "Injecting 200ms latency into the user-service, a critical dependency for both api-gateway and order-service, will exacerbate the current error rates (currently 30% on api-gateway) and reveal if the system's timeout configurations are correctly isolating the api-gateway from downstream degradation.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove user-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-23T03:22:09.048Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-23T03:22:09.048Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-23T03:22:09.049Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-23T03:22:16.744Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-23T03:22:16.750Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-23T03:22:16.750Z"
+}

@@ -92,6 +92,16 @@ AFTERSHOCK (NIGHTSHIFT CHAOS LAB) is an autonomous AI-powered chaos engineering 
 | `/app/live`     | What do the services report? Latency, errors, containers and logs.                           |
 | `/app/report`   | What do I need to know this morning? A printable report and an evidence manifest download.   |
 
+## Recorded Runs
+
+Raw logs, reports, patches and gate results are in [runs/missions](./runs/missions). Nothing in them was edited.
+
+- **[nightshift-6h-1223-c](./runs/missions/nightshift-6h-1223-c)**: 6 hours unattended on 23 December 2026, 7 cycles finished, 0 failed. No fix was verified: the Verification Agent passed an incident id where the gate expects an experiment id, so patches were rolled back before they were tested. The report's summary calls one incident resolved; the log and gate results show it was rolled back.
+- **[mission-jitter-1223](./runs/missions/mission-jitter-1223)**: one cycle after that problem was fixed, with a fault chosen by the operator (40% of order-service requests fail). Tirion added retries and a circuit breaker, and the replay of the same fault went from 6 of 18 failed requests to 0 of 18. That patch is in `packages/demo-app`.
+- **[nightshift-6h-1223-b](./runs/missions/nightshift-6h-1223-b)**: interrupted when the laptop slept, then resumed from its checkpoint. One patch in it is marked verified although all 18 requests still failed. The gate now requires a measured improvement. Missions from 22 December also used the older, weaker rule.
+
+The pull-the-plug drill kills a real process and resumes from a real checkpoint, but its agents use scripted replies.
+
 ## Testing & Verification
 
 ```bash

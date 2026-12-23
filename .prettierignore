@@ -7,3 +7,4 @@ runs/*/workflow.sqlite*
 runs/*/memory.sqlite*
 runs/*/audit.sqlite*
 .env
+runs/

@@ -1,0 +1,20 @@
+{
+  "taskId": "task-inc-exp-7aa0d5f8",
+  "testsPassed": true,
+  "testsSummary": "\\\u001b[4mrouter\u001b[24m\\index.js:619:12\u001b[90m)\u001b[39m\n    at next \u001b[90m(D:\\Projects\\aftershock-run\\\u001b[39mnode_modules\\\u001b[4mrouter\u001b[24m\\index.js:305:5\u001b[90m)\u001b[39m\n    at router.handle \u001b[90m(D:\\Projects\\aftershock-run\\\u001b[39mnode_modules\\\u001b[4mrouter\u001b[24m\\index.js:187:3\u001b[90m)\u001b[39m\n\n(node:9608) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:4232) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "sonarStatus": "OK",
+  "sonarNewBugs": 0,
+  "sonarNewVulnerabilities": 0,
+  "beforeErrorRate": 1,
+  "afterErrorRate": 1,
+  "beforeP95LatencyMs": 86.18,
+  "afterP95LatencyMs": 157.47,
+  "beforeFailedRequests": 18,
+  "afterFailedRequests": 18,
+  "recoveryTimeMs": 2160,
+  "verified": true,
+  "rejectionReasons": [],
+  "experimentId": "exp-7aa0d5f8",
+  "fixApplied": true,
+  "restoreOutcome": "not_needed"
+}

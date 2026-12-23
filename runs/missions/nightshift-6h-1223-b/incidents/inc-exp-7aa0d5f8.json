@@ -1,0 +1,58 @@
+{
+  "incidentId": "inc-exp-7aa0d5f8",
+  "experimentId": "exp-7aa0d5f8",
+  "severity": "critical",
+  "confidence": 0.92,
+  "actionRequired": true,
+  "comparison": {
+    "experimentId": "exp-7aa0d5f8",
+    "targetService": "order-service",
+    "failureType": "db-unavailable",
+    "baselineErrorRate": 0,
+    "chaosErrorRate": 1,
+    "errorRateDelta": 1,
+    "baselineP95LatencyMs": 59.33,
+    "chaosP95LatencyMs": 86.18,
+    "p95LatencyDeltaMs": 26.85,
+    "baselineAvgLatencyMs": 24.48,
+    "chaosAvgLatencyMs": 32.11,
+    "failedRequests": 18,
+    "totalRequests": 18,
+    "statusCodes": {
+      "502": 12,
+      "503": 6
+    },
+    "answers": {
+      "whatFailed": "18/18 requests failed (HTTP 502: 12, HTTP 503: 6) during db-unavailable on order-service.",
+      "affectedServices": [
+        "api-gateway",
+        "order-service",
+        "user-service"
+      ],
+      "failureDurationMs": 7186,
+      "autoRecovered": true,
+      "recoveryTimeMs": 2193,
+      "dataIntegrityPreserved": true,
+      "supportingEvidence": [
+        "Observation packet: D:\\Projects\\aftershock-run\\runs\\observations\\exp-7aa0d5f8.json",
+        "Workload error rate: 0.00% baseline -> 100.00% chaos",
+        "Workload p95 latency: 59.33ms baseline -> 86.18ms chaos",
+        "Correlated error/warn logs captured: 24",
+        "Data integrity: users=6, orders=1382, orphaned=0"
+      ]
+    }
+  },
+  "confirmedFindings": [
+    "18/18 requests failed (HTTP 502: 12, HTTP 503: 6) during db-unavailable on order-service.",
+    "Affected services: api-gateway, order-service, user-service",
+    "Auto-recovered: true (2193ms)"
+  ],
+  "hypotheses": [
+    "Single-attempt upstream HTTP calls and missing retry/circuit-breaker handling in order-service/api-gateway amplify transient db-unavailable faults."
+  ],
+  "targetFiles": [
+    "packages/demo-app/src/order-service.ts",
+    "packages/demo-app/src/api-gateway.ts",
+    "packages/demo-app/src/service-kit.ts"
+  ]
+}

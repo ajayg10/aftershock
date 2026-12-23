@@ -1,0 +1,9 @@
+{
+  "missionId": "mission-jitter-1223",
+  "startedAt": "2026-12-23T09:30:43.862Z",
+  "endedAt": "2026-12-23T09:48:49.696Z",
+  "cyclesCompleted": 1,
+  "cyclesFailed": 0,
+  "aborted": false,
+  "missionDir": "D:\\Projects\\aftershock-run\\runs\\missions\\mission-jitter-1223"
+}

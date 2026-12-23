@@ -1,0 +1,57 @@
+{
+  "incidentId": "inc-exp-8ba60e58",
+  "experimentId": "exp-8ba60e58",
+  "severity": "low",
+  "confidence": 0.78,
+  "actionRequired": false,
+  "comparison": {
+    "experimentId": "exp-8ba60e58",
+    "targetService": "order-service",
+    "failureType": "resource-pressure",
+    "baselineErrorRate": 0,
+    "chaosErrorRate": 0,
+    "errorRateDelta": 0,
+    "baselineP95LatencyMs": 27.66,
+    "chaosP95LatencyMs": 76.49,
+    "p95LatencyDeltaMs": 48.83,
+    "baselineAvgLatencyMs": 9.4,
+    "chaosAvgLatencyMs": 26.01,
+    "failedRequests": 0,
+    "totalRequests": 18,
+    "statusCodes": {
+      "200": 12,
+      "201": 6
+    },
+    "answers": {
+      "whatFailed": "No HTTP 5xx failures, but p95 latency degraded from 27.66ms to 76.49ms during resource-pressure on order-service.",
+      "affectedServices": [
+        "api-gateway",
+        "order-service"
+      ],
+      "failureDurationMs": 6629,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1350,
+      "dataIntegrityPreserved": true,
+      "supportingEvidence": [
+        "Observation packet: D:\\Projects\\aftershock-run\\runs\\observations\\exp-8ba60e58.json",
+        "Workload error rate: 0.00% baseline -> 0.00% chaos",
+        "Workload p95 latency: 27.66ms baseline -> 76.49ms chaos",
+        "Correlated error/warn logs captured: 0",
+        "Data integrity: users=6, orders=1376, orphaned=0"
+      ]
+    }
+  },
+  "confirmedFindings": [
+    "No HTTP 5xx failures, but p95 latency degraded from 27.66ms to 76.49ms during resource-pressure on order-service.",
+    "Affected services: api-gateway, order-service",
+    "Auto-recovered: true (1350ms)"
+  ],
+  "hypotheses": [
+    "Existing timeouts and pooling absorbed the fault within acceptable error budgets."
+  ],
+  "targetFiles": [
+    "packages/demo-app/src/order-service.ts",
+    "packages/demo-app/src/api-gateway.ts",
+    "packages/demo-app/src/service-kit.ts"
+  ]
+}

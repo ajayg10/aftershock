@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-7aa0d5f8-verify",
+    "targetService": "order-service",
+    "failureType": "db-unavailable",
+    "intensity": 2,
+    "durationMs": 20000,
+    "hypothesis": "Verification replay of exp-7aa0d5f8",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove postgres fault rule via chaos-proxy /_chaos/reset and verify /ready"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-23T02:48:27.337Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-23T02:48:27.337Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-23T02:48:27.338Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-23T02:48:34.485Z",
+      "event": "rolling_back",
+      "detail": "verification_replay_complete"
+    },
+    {
+      "timestamp": "2026-12-23T02:48:34.491Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-23T02:48:34.491Z"
+}

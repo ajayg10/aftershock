@@ -1,0 +1,9 @@
+{
+  "missionId": "nightshift-6h-1223-b",
+  "startedAt": "2026-12-22T21:09:31.138Z",
+  "endedAt": "2026-12-23T03:09:31.150Z",
+  "cyclesCompleted": 4,
+  "cyclesFailed": 1,
+  "aborted": false,
+  "missionDir": "D:\\Projects\\aftershock-run\\runs\\missions\\nightshift-6h-1223-b"
+}

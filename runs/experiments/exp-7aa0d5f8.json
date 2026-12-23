@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-7aa0d5f8",
+    "targetService": "order-service",
+    "failureType": "db-unavailable",
+    "intensity": 2,
+    "durationMs": 20000,
+    "hypothesis": "Limiting the order-service database connection pool to 2 will create severe contention for database-bound operations, significantly increasing request wait times and causing a spike in 503/504 errors as the api-gateway observes increased downstream latency and service unavailability, testing the system's ability to handle resource-constrained database interactions.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove postgres fault rule via chaos-proxy /_chaos/reset and verify /ready"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-23T02:35:45.778Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-23T02:35:45.778Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-23T02:35:45.778Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-23T02:35:52.954Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-23T02:35:52.964Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-23T02:35:52.964Z"
+}

@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-1adbe061-verify",
+    "targetService": "user-service",
+    "failureType": "network-jitter",
+    "intensity": 1,
+    "durationMs": 30000,
+    "hypothesis": "Verification replay of exp-1adbe061",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove user-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-23T09:19:27.551Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-23T09:19:27.551Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-23T09:19:27.551Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-23T09:19:34.535Z",
+      "event": "rolling_back",
+      "detail": "verification_replay_complete"
+    },
+    {
+      "timestamp": "2026-12-23T09:19:34.541Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-23T09:19:34.541Z"
+}

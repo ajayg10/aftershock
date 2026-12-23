@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-58992c70",
+    "targetService": "user-service",
+    "failureType": "resource-pressure",
+    "intensity": 0.25,
+    "durationMs": 15000,
+    "hypothesis": "The user-service will maintain stability under 25% CPU saturation through orchestrator scale-out responsiveness.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Terminate bounded stress worker in user-service container"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T19:42:07.185Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T19:42:07.185Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T19:42:07.185Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T19:42:13.410Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T19:42:13.615Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T19:42:13.615Z"
+}

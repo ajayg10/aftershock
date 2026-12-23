@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-e7b498f8",
+    "targetService": "order-service",
+    "failureType": "service-restart",
+    "intensity": 1,
+    "durationMs": 10000,
+    "hypothesis": "The order-service will gracefully handle the restart by leveraging its current redundancy (if any) or recover within the duration without significantly impacting the api-gateway beyond transient 503 errors. This will validate if the circuit breakers in api-gateway effectively mask the downstream downtime and maintain system availability during local service recovery.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Verify container for order-service is running and passes /health & /ready"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-22T18:58:28.726Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-22T18:58:28.726Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-22T18:58:28.727Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-22T18:58:36.699Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-22T18:58:37.291Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-22T18:58:37.291Z"
+}

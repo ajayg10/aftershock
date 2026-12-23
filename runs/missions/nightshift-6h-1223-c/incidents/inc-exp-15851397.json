@@ -1,0 +1,56 @@
+{
+  "incidentId": "inc-exp-15851397",
+  "experimentId": "exp-15851397",
+  "severity": "medium",
+  "confidence": 0.78,
+  "actionRequired": true,
+  "comparison": {
+    "experimentId": "exp-15851397",
+    "targetService": "api-gateway",
+    "failureType": "api-latency",
+    "baselineErrorRate": 0,
+    "chaosErrorRate": 0,
+    "errorRateDelta": 0,
+    "baselineP95LatencyMs": 17.09,
+    "chaosP95LatencyMs": 1021.37,
+    "p95LatencyDeltaMs": 1004.28,
+    "baselineAvgLatencyMs": 9.68,
+    "chaosAvgLatencyMs": 682.17,
+    "failedRequests": 0,
+    "totalRequests": 18,
+    "statusCodes": {
+      "200": 12,
+      "201": 6
+    },
+    "answers": {
+      "whatFailed": "No HTTP 5xx failures, but p95 latency degraded from 17.09ms to 1021.37ms during api-latency on api-gateway.",
+      "affectedServices": [
+        "api-gateway"
+      ],
+      "failureDurationMs": 10564,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1534,
+      "dataIntegrityPreserved": true,
+      "supportingEvidence": [
+        "Observation packet: D:\\Projects\\aftershock-run\\runs\\observations\\exp-15851397.json",
+        "Workload error rate: 0.00% baseline -> 0.00% chaos",
+        "Workload p95 latency: 17.09ms baseline -> 1021.37ms chaos",
+        "Correlated error/warn logs captured: 0",
+        "Data integrity: users=6, orders=1291, orphaned=0"
+      ]
+    }
+  },
+  "confirmedFindings": [
+    "No HTTP 5xx failures, but p95 latency degraded from 17.09ms to 1021.37ms during api-latency on api-gateway.",
+    "Affected services: api-gateway",
+    "Auto-recovered: true (1534ms)"
+  ],
+  "hypotheses": [
+    "Single-attempt upstream HTTP calls and missing retry/circuit-breaker handling in order-service/api-gateway amplify transient api-latency faults."
+  ],
+  "targetFiles": [
+    "packages/demo-app/src/order-service.ts",
+    "packages/demo-app/src/api-gateway.ts",
+    "packages/demo-app/src/service-kit.ts"
+  ]
+}

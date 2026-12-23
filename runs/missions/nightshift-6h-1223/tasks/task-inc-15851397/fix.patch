@@ -1,0 +1,650 @@
+diff --git a/packages/demo-app/src/api-gateway.ts b/packages/demo-app/src/api-gateway.ts
+index c9d567b..6d09d87 100644
+--- a/packages/demo-app/src/api-gateway.ts
++++ b/packages/demo-app/src/api-gateway.ts
+@@ -1,13 +1,42 @@
+ import { fileURLToPath } from "node:url";
+ import { resolve } from "node:path";
+ import type { Request, Response } from "express";
+-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
++import {
++  CircuitBreaker,
++  CircuitOpenError,
++  createServiceApp,
++  fetchWithResilience,
++  type RequestWithContext
++} from "./service-kit.js";
+ 
+ export function createApiGateway(options?: {
+   userServiceUrl?: string;
+   orderServiceUrl?: string;
+   port?: number;
++  userServiceBreaker?: CircuitBreaker;
++  orderServiceBreaker?: CircuitBreaker;
++  /** Backoff base for idempotent GET retries (tests override to keep runs fast). */
++  retryBackoffMs?: number;
+ }) {
++  const userServiceBreaker =
++    options?.userServiceBreaker ??
++    new CircuitBreaker({ name: "user-service", failureThreshold: 5, resetTimeoutMs: 10_000 });
++  const orderServiceBreaker =
++    options?.orderServiceBreaker ??
++    new CircuitBreaker({ name: "order-service", failureThreshold: 5, resetTimeoutMs: 10_000 });
++  const retryBackoffMs = options?.retryBackoffMs ?? 100;
++  const breakerFor = (url: string) =>
++    url.startsWith(userServiceUrl) ? userServiceBreaker : orderServiceBreaker;
++
++  function sendCircuitOpen(res: Response, error: CircuitOpenError, correlationId: string): void {
++    res
++      .status(503)
++      .set("Retry-After", String(Math.max(1, Math.ceil(error.retryAfterMs / 1000))))
++      .json({
++        error: `Upstream ${error.breakerName} circuit open; failing fast`,
++        correlationId
++      });
++  }
+   const userServiceUrl = (
+     options?.userServiceUrl ??
+     process.env.USER_SERVICE_URL ??
+@@ -39,8 +68,13 @@ export function createApiGateway(options?: {
+     init?: RequestInit & { timeoutMs?: number }
+   ): Promise<void> {
+     try {
+-      const upstream = await fetchWithCorrelation(targetUrl, req.correlation, {
++      // Only idempotent requests are retried; writes stay single-attempt.
++      const isRead = (init?.method ?? "GET").toUpperCase() === "GET";
++      const upstream = await fetchWithResilience(targetUrl, req.correlation, {
+         timeoutMs: 2000,
++        retries: isRead ? 1 : 0,
++        backoffBaseMs: retryBackoffMs,
++        breaker: breakerFor(targetUrl),
+         ...init
+       });
+       const text = await upstream.text();
+@@ -55,6 +89,10 @@ export function createApiGateway(options?: {
+       }
+     } catch (error) {
+       metrics.recordDependencyError();
++      if (error instanceof CircuitOpenError) {
++        sendCircuitOpen(res, error, req.correlation.correlationId);
++        return;
++      }
+       req.log.error({ err: error, targetUrl }, "Gateway upstream request failed");
+       res.status(504).json({
+         error: "Gateway upstream timeout or connection error",
+@@ -102,11 +140,17 @@ export function createApiGateway(options?: {
+     const userId = encodeURIComponent(String(req.params.userId ?? ""));
+     try {
+       const [userRes, ordersRes] = await Promise.all([
+-        fetchWithCorrelation(`${userServiceUrl}/users/${userId}`, r.correlation, {
+-          timeoutMs: 2000
++        fetchWithResilience(`${userServiceUrl}/users/${userId}`, r.correlation, {
++          timeoutMs: 2000,
++          retries: 1,
++          backoffBaseMs: retryBackoffMs,
++          breaker: userServiceBreaker
+         }),
+-        fetchWithCorrelation(`${orderServiceUrl}/orders?userId=${userId}`, r.correlation, {
+-          timeoutMs: 2000
++        fetchWithResilience(`${orderServiceUrl}/orders?userId=${userId}`, r.correlation, {
++          timeoutMs: 2000,
++          retries: 1,
++          backoffBaseMs: retryBackoffMs,
++          breaker: orderServiceBreaker
+         })
+       ]);
+       if (!userRes.ok || !ordersRes.ok) {
+@@ -126,6 +170,10 @@ export function createApiGateway(options?: {
+       });
+     } catch (error) {
+       metrics.recordDependencyError();
++      if (error instanceof CircuitOpenError) {
++        sendCircuitOpen(res, error, r.correlation.correlationId);
++        return;
++      }
+       r.log.error({ err: error, userId }, "Summary aggregation failed");
+       res.status(504).json({ error: "Summary aggregation timed out" });
+     }
+@@ -134,6 +182,8 @@ export function createApiGateway(options?: {
+   return {
+     app,
+     logger,
++    userServiceBreaker,
++    orderServiceBreaker,
+     start: async (port = options?.port ?? Number(process.env.PORT ?? 4001)) => {
+       return new Promise<{ port: number; close: () => Promise<void> }>((resolveStart) => {
+         const server = app.listen(port, "0.0.0.0", () => {
+diff --git a/packages/demo-app/src/order-service.ts b/packages/demo-app/src/order-service.ts
+index b38a9f5..c002aae 100644
+--- a/packages/demo-app/src/order-service.ts
++++ b/packages/demo-app/src/order-service.ts
+@@ -3,7 +3,13 @@ import { fileURLToPath } from "node:url";
+ import { resolve } from "node:path";
+ import type { Request, Response } from "express";
+ import pg from "pg";
+-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
++import {
++  CircuitBreaker,
++  CircuitOpenError,
++  createServiceApp,
++  fetchWithResilience,
++  type RequestWithContext
++} from "./service-kit.js";
+ 
+ const { Pool } = pg;
+ 
+@@ -18,7 +24,15 @@ export function createOrderService(options?: {
+   databaseUrl?: string;
+   userServiceUrl?: string;
+   port?: number;
++  userServiceBreaker?: CircuitBreaker;
++  /** Backoff base for user-service retries (tests override to keep runs fast). */
++  retryBackoffMs?: number;
++  /** Per-attempt timeout for user-service calls. */
++  userServiceTimeoutMs?: number;
+ }) {
++  const userServiceBreaker =
++    options?.userServiceBreaker ??
++    new CircuitBreaker({ name: "user-service", failureThreshold: 5, resetTimeoutMs: 10_000 });
+   const databaseUrl = options?.databaseUrl ?? process.env.DATABASE_URL;
+   const userServiceUrl = (
+     options?.userServiceUrl ??
+@@ -117,21 +131,33 @@ export function createOrderService(options?: {
+     }
+     const totalCents = unitPrice * quantity;
+ 
+-    // Downstream call to user-service (intentionally single-attempt with tight timeout
+-    // so chaos faults reveal real resilience gaps for Incident Commander + Tirion)
++    // Downstream call to user-service: strict per-attempt timeout, one bounded retry with
++    // backoff on transient failures (verify-credit is a side-effect-free check, so retrying
++    // is safe), and a circuit breaker so a degraded user-service fast-fails.
+     let creditRes: globalThis.Response;
+     try {
+-      creditRes = await fetchWithCorrelation(
++      creditRes = await fetchWithResilience(
+         `${userServiceUrl}/users/${encodeURIComponent(userId)}/verify-credit`,
+         r.correlation,
+         {
+           method: "POST",
+           body: JSON.stringify({ amountCents: totalCents }),
+-          timeoutMs: 1800
++          timeoutMs: options?.userServiceTimeoutMs ?? 1200,
++          retries: 1,
++          backoffBaseMs: options?.retryBackoffMs ?? 100,
++          breaker: userServiceBreaker
+         }
+       );
+     } catch (error) {
+       metrics.recordDependencyError();
++      if (error instanceof CircuitOpenError) {
++        r.log.warn({ userId }, "user-service circuit open; failing fast");
++        res
++          .status(503)
++          .set("Retry-After", String(Math.max(1, Math.ceil(error.retryAfterMs / 1000))))
++          .json({ error: "user-service circuit open; credit verification unavailable" });
++        return;
++      }
+       r.log.error({ err: error, userId }, "user-service credit verification call failed");
+       res
+         .status(502)
+@@ -173,6 +199,7 @@ export function createOrderService(options?: {
+     app,
+     pool,
+     logger,
++    userServiceBreaker,
+     start: async (port = options?.port ?? Number(process.env.PORT ?? 4003)) => {
+       return new Promise<{ port: number; close: () => Promise<void> }>((resolveStart) => {
+         const server = app.listen(port, "0.0.0.0", () => {
+diff --git a/packages/demo-app/src/service-kit.ts b/packages/demo-app/src/service-kit.ts
+index 83e4ee3..e83876c 100644
+--- a/packages/demo-app/src/service-kit.ts
++++ b/packages/demo-app/src/service-kit.ts
+@@ -187,6 +187,147 @@ export function createServiceApp(
+   return { app, logger, metrics };
+ }
+ 
++export class CircuitOpenError extends Error {
++  constructor(
++    readonly breakerName: string,
++    readonly retryAfterMs: number
++  ) {
++    super(`Circuit breaker "${breakerName}" is open`);
++    this.name = "CircuitOpenError";
++  }
++}
++
++export type CircuitState = "closed" | "open" | "half-open";
++
++export interface CircuitBreakerOptions {
++  name: string;
++  /** Consecutive failures that trip the circuit. */
++  failureThreshold?: number;
++  /** How long the circuit stays open before a single probe is allowed. */
++  resetTimeoutMs?: number;
++  now?: () => number;
++}
++
++/** Minimal consecutive-failure circuit breaker with a single half-open probe. */
++export class CircuitBreaker {
++  readonly name: string;
++  private readonly failureThreshold: number;
++  private readonly resetTimeoutMs: number;
++  private readonly now: () => number;
++  private consecutiveFailures = 0;
++  private openedAt = 0;
++  private current: CircuitState = "closed";
++  private probeInFlight = false;
++
++  constructor(options: CircuitBreakerOptions) {
++    this.name = options.name;
++    this.failureThreshold = options.failureThreshold ?? 5;
++    this.resetTimeoutMs = options.resetTimeoutMs ?? 10_000;
++    this.now = options.now ?? Date.now;
++  }
++
++  get state(): CircuitState {
++    if (this.current === "open" && this.now() - this.openedAt >= this.resetTimeoutMs) {
++      return "half-open";
++    }
++    return this.current;
++  }
++
++  /** Reserve permission to call the dependency; throws CircuitOpenError to fast-fail. */
++  acquire(): void {
++    const state = this.state;
++    if (state === "closed") return;
++    if (state === "half-open" && !this.probeInFlight) {
++      this.current = "half-open";
++      this.probeInFlight = true;
++      return;
++    }
++    const remaining = Math.max(0, this.resetTimeoutMs - (this.now() - this.openedAt));
++    throw new CircuitOpenError(this.name, remaining);
++  }
++
++  recordSuccess(): void {
++    this.consecutiveFailures = 0;
++    this.probeInFlight = false;
++    this.current = "closed";
++  }
++
++  recordFailure(): void {
++    this.probeInFlight = false;
++    this.consecutiveFailures += 1;
++    if (this.current === "half-open" || this.consecutiveFailures >= this.failureThreshold) {
++      this.current = "open";
++      this.openedAt = this.now();
++    }
++  }
++}
++
++export function isTransientStatus(status: number): boolean {
++  return status === 502 || status === 503 || status === 504;
++}
++
++export interface ResilientFetchInit extends RequestInit {
++  /** Per-attempt timeout. */
++  timeoutMs?: number;
++  breaker?: CircuitBreaker;
++  /** Extra attempts after the first. Only use for idempotent requests. Default 0. */
++  retries?: number;
++  backoffBaseMs?: number;
++  backoffMaxMs?: number;
++  sleep?: (ms: number) => Promise<void>;
++}
++
++const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
++
++/**
++ * fetchWithCorrelation plus circuit breaker and bounded retry with exponential backoff on
++ * transient failures (network errors, timeouts, 502/503/504). The last response is returned
++ * as-is when retries are exhausted; the last network error is rethrown. When the circuit is
++ * open, CircuitOpenError is thrown immediately without touching the network.
++ */
++export async function fetchWithResilience(
++  url: string,
++  ctx: CorrelationContext,
++  init: ResilientFetchInit = {}
++): Promise<globalThis.Response> {
++  const {
++    breaker,
++    retries = 0,
++    backoffBaseMs = 100,
++    backoffMaxMs = 1000,
++    sleep = defaultSleep,
++    ...rest
++  } = init;
++  const maxAttempts = Math.max(0, retries) + 1;
++  let lastError: unknown;
++
++  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
++    breaker?.acquire();
++    let response: globalThis.Response | undefined;
++    try {
++      response = await fetchWithCorrelation(url, ctx, rest);
++    } catch (error) {
++      lastError = error;
++      breaker?.recordFailure();
++    }
++
++    if (response) {
++      if (!isTransientStatus(response.status) && response.status < 500) {
++        breaker?.recordSuccess();
++        return response;
++      }
++      breaker?.recordFailure();
++      if (attempt === maxAttempts) return response;
++      await response.body?.cancel().catch(() => undefined);
++    } else if (attempt === maxAttempts) {
++      throw lastError;
++    }
++
++    await sleep(Math.min(backoffMaxMs, backoffBaseMs * 2 ** (attempt - 1)));
++  }
++  throw lastError;
++}
++
+ export async function fetchWithCorrelation(
+   url: string,
+   ctx: CorrelationContext,
+diff --git a/packages/demo-app/src/__tests__/resilience.test.ts b/packages/demo-app/src/__tests__/resilience.test.ts
+new file mode 100644
+index 0000000..9f82dd3
+--- /dev/null
++++ b/packages/demo-app/src/__tests__/resilience.test.ts
+@@ -0,0 +1,295 @@
++import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
++import { afterEach, describe, expect, it } from "vitest";
++import { createCorrelationContext } from "@aftershock/shared";
++import { createApiGateway } from "../api-gateway.js";
++import { createOrderService } from "../order-service.js";
++import {
++  CircuitBreaker,
++  CircuitOpenError,
++  fetchWithResilience,
++  isTransientStatus
++} from "../service-kit.js";
++
++const cleanups: Array<() => Promise<void>> = [];
++
++afterEach(async () => {
++  for (const fn of cleanups.splice(0)) {
++    await fn();
++  }
++});
++
++async function startStub(
++  handler: (req: IncomingMessage, res: ServerResponse) => void
++): Promise<{ url: string; hits: () => number }> {
++  let hits = 0;
++  const server = createServer((req, res) => {
++    hits += 1;
++    handler(req, res);
++  });
++  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
++  const addr = server.address();
++  const port = typeof addr === "object" && addr ? addr.port : 0;
++  cleanups.push(async () => {
++    server.closeAllConnections();
++    await new Promise<void>((resolve) => server.close(() => resolve()));
++  });
++  return { url: `http://127.0.0.1:${port}`, hits: () => hits };
++}
++
++const noSleep = () => Promise.resolve();
++
++describe("CircuitBreaker", () => {
++  it("trips after consecutive failures, fast-fails, then recovers via half-open probe", () => {
++    let t = 1000;
++    const breaker = new CircuitBreaker({
++      name: "dep",
++      failureThreshold: 3,
++      resetTimeoutMs: 5000,
++      now: () => t
++    });
++
++    breaker.recordFailure();
++    breaker.recordFailure();
++    expect(breaker.state).toBe("closed");
++    breaker.recordSuccess(); // resets the consecutive count
++    breaker.recordFailure();
++    breaker.recordFailure();
++    expect(breaker.state).toBe("closed");
++    breaker.recordFailure();
++    expect(breaker.state).toBe("open");
++    expect(() => breaker.acquire()).toThrow(CircuitOpenError);
++
++    t += 5000;
++    expect(breaker.state).toBe("half-open");
++    breaker.acquire(); // single probe allowed
++    expect(() => breaker.acquire()).toThrow(CircuitOpenError); // others still rejected
++
++    breaker.recordFailure(); // failed probe re-opens
++    expect(breaker.state).toBe("open");
++
++    t += 5000;
++    breaker.acquire();
++    breaker.recordSuccess();
++    expect(breaker.state).toBe("closed");
++    expect(() => breaker.acquire()).not.toThrow();
++  });
++});
++
++describe("fetchWithResilience", () => {
++  const ctx = createCorrelationContext({});
++
++  it("classifies transient statuses", () => {
++    expect([502, 503, 504].every(isTransientStatus)).toBe(true);
++    expect([200, 404, 500].some(isTransientStatus)).toBe(false);
++  });
++
++  it("retries transient 503s with exponential backoff and then succeeds", async () => {
++    let calls = 0;
++    const stub = await startStub((_req, res) => {
++      calls += 1;
++      res.writeHead(calls < 3 ? 503 : 200, { "content-type": "application/json" });
++      res.end(JSON.stringify({ calls }));
++    });
++    const sleeps: number[] = [];
++    const res = await fetchWithResilience(`${stub.url}/x`, ctx, {
++      retries: 3,
++      backoffBaseMs: 10,
++      sleep: async (ms) => {
++        sleeps.push(ms);
++      }
++    });
++    expect(res.status).toBe(200);
++    expect(stub.hits()).toBe(3);
++    expect(sleeps).toEqual([10, 20]);
++  });
++
++  it("does not retry non-transient client errors", async () => {
++    const stub = await startStub((_req, res) => {
++      res.writeHead(404, { "content-type": "application/json" });
++      res.end("{}");
++    });
++    const breaker = new CircuitBreaker({ name: "dep", failureThreshold: 1 });
++    const res = await fetchWithResilience(`${stub.url}/x`, ctx, {
++      retries: 3,
++      sleep: noSleep,
++      breaker
++    });
++    expect(res.status).toBe(404);
++    expect(stub.hits()).toBe(1);
++    expect(breaker.state).toBe("closed");
++  });
++
++  it("bounds retries, returns the last transient response, and then fast-fails on open circuit", async () => {
++    const stub = await startStub((_req, res) => {
++      res.writeHead(502);
++      res.end();
++    });
++    const breaker = new CircuitBreaker({ name: "dep", failureThreshold: 3, resetTimeoutMs: 60_000 });
++    const res = await fetchWithResilience(`${stub.url}/x`, ctx, {
++      retries: 2,
++      sleep: noSleep,
++      breaker
++    });
++    expect(res.status).toBe(502);
++    expect(stub.hits()).toBe(3);
++    expect(breaker.state).toBe("open");
++
++    await expect(fetchWithResilience(`${stub.url}/x`, ctx, { breaker })).rejects.toBeInstanceOf(
++      CircuitOpenError
++    );
++    expect(stub.hits()).toBe(3); // no network call while open
++  });
++
++  it("retries network errors then rethrows", async () => {
++    const sleeps: number[] = [];
++    // Port 1 on loopback refuses connections.
++    await expect(
++      fetchWithResilience("http://127.0.0.1:1/x", ctx, {
++        retries: 2,
++        backoffBaseMs: 5,
++        timeoutMs: 500,
++        sleep: async (ms) => {
++          sleeps.push(ms);
++        }
++      })
++    ).rejects.toBeTruthy();
++    expect(sleeps).toEqual([5, 10]);
++  });
++});
++
++describe("order-service credit verification under latency injection", () => {
++  it("trips the circuit on a slow user-service and fast-fails subsequent orders", async () => {
++    // user-service that never answers within the timeout (latency injection)
++    const slowUser = await startStub((_req, _res) => {
++      /* hang */
++    });
++    const ord = await createOrderService({
++      port: 0,
++      userServiceUrl: slowUser.url,
++      userServiceTimeoutMs: 100,
++      retryBackoffMs: 1,
++      userServiceBreaker: new CircuitBreaker({
++        name: "user-service",
++        failureThreshold: 2,
++        resetTimeoutMs: 60_000
++      })
++    }).start(0);
++    cleanups.push(ord.close);
++
++    const post = () =>
++      fetch(`http://127.0.0.1:${ord.port}/orders`, {
++        method: "POST",
++        headers: { "content-type": "application/json" },
++        body: JSON.stringify({ userId: "u-1", sku: "sensor-node", quantity: 1 })
++      });
++
++    // First request: attempt + one retry both time out -> circuit trips, 502 as before.
++    const first = await post();
++    expect(first.status).toBe(502);
++    expect(slowUser.hits()).toBe(2);
++
++    // Subsequent requests fast-fail without hitting user-service.
++    const started = performance.now();
++    const second = await post();
++    const elapsed = performance.now() - started;
++    expect(second.status).toBe(503);
++    expect(second.headers.get("retry-after")).toBeTruthy();
++    expect(elapsed).toBeLessThan(80);
++    expect(slowUser.hits()).toBe(2);
++  });
++
++  it("recovers from a transient user-service 503 via retry", async () => {
++    let calls = 0;
++    const flakyUser = await startStub((_req, res) => {
++      calls += 1;
++      res.writeHead(calls === 1 ? 503 : 404, { "content-type": "application/json" });
++      res.end("{}");
++    });
++    const ord = await createOrderService({
++      port: 0,
++      userServiceUrl: flakyUser.url,
++      retryBackoffMs: 1
++    }).start(0);
++    cleanups.push(ord.close);
++
++    const res = await fetch(`http://127.0.0.1:${ord.port}/orders`, {
++      method: "POST",
++      headers: { "content-type": "application/json" },
++      body: JSON.stringify({ userId: "u-404", sku: "sensor-node", quantity: 1 })
++    });
++    // Retry reached the second (non-transient) answer instead of surfacing the 503 as 502.
++    expect(res.status).toBe(404);
++    expect(flakyUser.hits()).toBe(2);
++  });
++});
++
++describe("api-gateway resilience", () => {
++  it("retries idempotent GETs on transient failures but never retries POST", async () => {
++    let getCalls = 0;
++    let postCalls = 0;
++    const upstream = await startStub((req, res) => {
++      res.setHeader("content-type", "application/json");
++      if (req.method === "POST") {
++        postCalls += 1;
++        res.writeHead(503);
++        res.end(JSON.stringify({ error: "down" }));
++        return;
++      }
++      getCalls += 1;
++      res.writeHead(getCalls === 1 ? 503 : 200);
++      res.end(JSON.stringify({ orders: [] }));
++    });
++    const gw = await createApiGateway({
++      port: 0,
++      userServiceUrl: upstream.url,
++      orderServiceUrl: upstream.url,
++      retryBackoffMs: 1
++    }).start(0);
++    cleanups.push(gw.close);
++
++    const getRes = await fetch(`http://127.0.0.1:${gw.port}/api/orders`);
++    expect(getRes.status).toBe(200);
++    expect(getCalls).toBe(2);
++
++    const postRes = await fetch(`http://127.0.0.1:${gw.port}/api/orders`, {
++      method: "POST",
++      headers: { "content-type": "application/json" },
++      body: JSON.stringify({ userId: "u-1", sku: "sensor-node", quantity: 1 })
++    });
++    expect(postRes.status).toBe(503);
++    expect(postCalls).toBe(1);
++  });
++
++  it("trips per-upstream breaker under latency and fast-fails with 503", async () => {
++    const slow = await startStub((_req, _res) => {
++      /* hang */
++    });
++    const user = await startStub((_req, res) => {
++      res.writeHead(200, { "content-type": "application/json" });
++      res.end("{}");
++    });
++    const gw = createApiGateway({
++      port: 0,
++      userServiceUrl: user.url,
++      orderServiceUrl: slow.url,
++      retryBackoffMs: 1,
++      orderServiceBreaker: new CircuitBreaker({
++        name: "order-service",
++        failureThreshold: 1,
++        resetTimeoutMs: 60_000
++      })
++    });
++    // Force a quick trip rather than waiting out the 2s per-attempt timeout.
++    gw.orderServiceBreaker.recordFailure();
++    const handle = await gw.start(0);
++    cleanups.push(handle.close);
++
++    const started = performance.now();
++    const res = await fetch(`http://127.0.0.1:${handle.port}/api/orders`);
++    const elapsed = performance.now() - started;
++    expect(res.status).toBe(503);
++    expect(res.headers.get("retry-after")).toBeTruthy();
++    expect(elapsed).toBeLessThan(200);
++    expect(slow.hits()).toBe(0);
++  });
++});

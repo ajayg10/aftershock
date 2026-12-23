@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-dc1101e9",
+    "targetService": "api-gateway",
+    "failureType": "service-restart",
+    "intensity": 1,
+    "durationMs": 10000,
+    "hypothesis": "If the api-gateway service is restarted, the system will demonstrate resilient failover without permanent loss of availability, though some requests during the restart window will fail. This will test the load balancer's ability to handle the service outage and the recovery time of the api-gateway.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Verify container for api-gateway is running and passes /health & /ready"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-23T03:23:28.004Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-23T03:23:28.004Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-23T03:23:28.004Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-23T03:23:37.394Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-23T03:23:38.003Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-23T03:23:38.003Z"
+}

@@ -1,0 +1,367 @@
+diff --git a/packages/demo-app/src/api-gateway.ts b/packages/demo-app/src/api-gateway.ts
+index c9d567b..571132d 100644
+--- a/packages/demo-app/src/api-gateway.ts
++++ b/packages/demo-app/src/api-gateway.ts
+@@ -1,7 +1,20 @@
+ import { fileURLToPath } from "node:url";
+ import { resolve } from "node:path";
+ import type { Request, Response } from "express";
+-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
++import {
++  CircuitBreaker,
++  ConcurrencyLimiter,
++  createServiceApp,
++  fetchWithCorrelation,
++  type RequestWithContext
++} from "./service-kit.js";
++
++/** Non-blocking upstream timeout (ms). */
++export const GATEWAY_UPSTREAM_TIMEOUT_MS = 500;
++/** Consecutive upstream failures before the circuit opens. */
++export const GATEWAY_BREAKER_THRESHOLD = 3;
++const GATEWAY_BREAKER_RESET_MS = 2000;
++const GATEWAY_MAX_CONCURRENT = 100;
+ 
+ export function createApiGateway(options?: {
+   userServiceUrl?: string;
+@@ -32,20 +45,65 @@ export function createApiGateway(options?: {
+     };
+   });
+ 
++  const breakers = new Map<string, CircuitBreaker>();
++  const limiters = new Map<string, ConcurrencyLimiter>();
++  function guardsFor(baseUrl: string): { breaker: CircuitBreaker; limiter: ConcurrencyLimiter } {
++    let breaker = breakers.get(baseUrl);
++    if (!breaker) {
++      breaker = new CircuitBreaker(GATEWAY_BREAKER_THRESHOLD, GATEWAY_BREAKER_RESET_MS);
++      breakers.set(baseUrl, breaker);
++    }
++    let limiter = limiters.get(baseUrl);
++    if (!limiter) {
++      // maxQueue 0: shed immediately when saturated rather than queue during recovery
++      limiter = new ConcurrencyLimiter(GATEWAY_MAX_CONCURRENT, 0);
++      limiters.set(baseUrl, limiter);
++    }
++    return { breaker, limiter };
++  }
++
+   async function forwardJson(
+     req: RequestWithContext,
+     res: Response,
+     targetUrl: string,
+     init?: RequestInit & { timeoutMs?: number }
+   ): Promise<void> {
++    const base = targetUrl.startsWith(userServiceUrl) ? userServiceUrl : orderServiceUrl;
++    const { breaker, limiter } = guardsFor(base);
++    const release = await limiter.acquire();
++    if (!release) {
++      metrics.recordDependencyError();
++      res.status(503).set("Retry-After", "1").json({
++        error: "Gateway saturated; request shed",
++        targetUrl,
++        correlationId: req.correlation.correlationId
++      });
++      return;
++    }
++    if (!breaker.tryAcquire()) {
++      release();
++      metrics.recordDependencyError();
++      res
++        .status(503)
++        .set("Retry-After", String(Math.max(1, Math.ceil(breaker.retryAfterMs() / 1000))))
++        .json({
++          error: "Upstream circuit open; failing fast",
++          targetUrl,
++          correlationId: req.correlation.correlationId
++        });
++      return;
++    }
+     try {
+       const upstream = await fetchWithCorrelation(targetUrl, req.correlation, {
+-        timeoutMs: 2000,
++        timeoutMs: GATEWAY_UPSTREAM_TIMEOUT_MS,
+         ...init
+       });
+       const text = await upstream.text();
+       if (upstream.status >= 500) {
+         metrics.recordDependencyError();
++        breaker.recordFailure();
++      } else {
++        breaker.recordSuccess();
+       }
+       res.status(upstream.status);
+       try {
+@@ -54,6 +112,7 @@ export function createApiGateway(options?: {
+         res.send(text);
+       }
+     } catch (error) {
++      breaker.recordFailure();
+       metrics.recordDependencyError();
+       req.log.error({ err: error, targetUrl }, "Gateway upstream request failed");
+       res.status(504).json({
+@@ -61,6 +120,8 @@ export function createApiGateway(options?: {
+         targetUrl,
+         correlationId: req.correlation.correlationId
+       });
++    } finally {
++      release();
+     }
+   }
+ 
+@@ -103,10 +164,10 @@ export function createApiGateway(options?: {
+     try {
+       const [userRes, ordersRes] = await Promise.all([
+         fetchWithCorrelation(`${userServiceUrl}/users/${userId}`, r.correlation, {
+-          timeoutMs: 2000
++          timeoutMs: GATEWAY_UPSTREAM_TIMEOUT_MS
+         }),
+         fetchWithCorrelation(`${orderServiceUrl}/orders?userId=${userId}`, r.correlation, {
+-          timeoutMs: 2000
++          timeoutMs: GATEWAY_UPSTREAM_TIMEOUT_MS
+         })
+       ]);
+       if (!userRes.ok || !ordersRes.ok) {
+diff --git a/packages/demo-app/src/service-kit.ts b/packages/demo-app/src/service-kit.ts
+index 83e4ee3..8675a99 100644
+--- a/packages/demo-app/src/service-kit.ts
++++ b/packages/demo-app/src/service-kit.ts
+@@ -187,6 +187,98 @@ export function createServiceApp(
+   return { app, logger, metrics };
+ }
+ 
++export type CircuitState = "closed" | "open" | "half-open";
++
++/**
++ * Minimal circuit breaker: trips after `failureThreshold` consecutive failures, rejects
++ * immediately while open, and lets a single probe through once `resetTimeoutMs` elapsed.
++ */
++export class CircuitBreaker {
++  private consecutiveFailures = 0;
++  private openedAt = 0;
++  private probeInFlight = false;
++  private tripped = false;
++
++  constructor(
++    private readonly failureThreshold = 3,
++    private readonly resetTimeoutMs = 2000,
++    private readonly now: () => number = () => Date.now()
++  ) {}
++
++  get state(): CircuitState {
++    if (!this.tripped) return "closed";
++    return this.now() - this.openedAt >= this.resetTimeoutMs ? "half-open" : "open";
++  }
++
++  /** Returns true when a call may proceed. In half-open state only one probe is admitted. */
++  tryAcquire(): boolean {
++    const s = this.state;
++    if (s === "closed") return true;
++    if (s === "open" || this.probeInFlight) return false;
++    this.probeInFlight = true;
++    return true;
++  }
++
++  recordSuccess(): void {
++    this.consecutiveFailures = 0;
++    this.tripped = false;
++    this.probeInFlight = false;
++  }
++
++  recordFailure(): void {
++    this.consecutiveFailures += 1;
++    this.probeInFlight = false;
++    if (this.tripped || this.consecutiveFailures >= this.failureThreshold) {
++      this.tripped = true;
++      this.openedAt = this.now();
++    }
++  }
++
++  retryAfterMs(): number {
++    return this.tripped ? Math.max(0, this.resetTimeoutMs - (this.now() - this.openedAt)) : 0;
++  }
++}
++
++/**
++ * Bounded concurrency gate. With `maxQueue` = 0 (default) callers beyond `maxConcurrent`
++ * are rejected immediately instead of waiting, trading queuing delay for fast failure.
++ */
++export class ConcurrencyLimiter {
++  private active = 0;
++  private readonly waiters: Array<() => void> = [];
++
++  constructor(
++    private readonly maxConcurrent: number,
++    private readonly maxQueue = 0
++  ) {}
++
++  get inFlight(): number {
++    return this.active;
++  }
++
++  /** Returns a release function, or null when the request must be shed. */
++  async acquire(): Promise<(() => void) | null> {
++    if (this.active < this.maxConcurrent) {
++      this.active += 1;
++      return () => this.release();
++    }
++    if (this.waiters.length >= this.maxQueue) {
++      return null;
++    }
++    await new Promise<void>((resolveWait) => this.waiters.push(resolveWait));
++    return () => this.release();
++  }
++
++  private release(): void {
++    const next = this.waiters.shift();
++    if (next) {
++      next(); // hand the slot over; active count unchanged
++    } else {
++      this.active -= 1;
++    }
++  }
++}
++
+ export async function fetchWithCorrelation(
+   url: string,
+   ctx: CorrelationContext,
+diff --git a/packages/demo-app/src/__tests__/resilience.test.ts b/packages/demo-app/src/__tests__/resilience.test.ts
+new file mode 100644
+index 0000000..17765b0
+--- /dev/null
++++ b/packages/demo-app/src/__tests__/resilience.test.ts
+@@ -0,0 +1,135 @@
++import { createServer, type Server } from "node:http";
++import { afterEach, describe, expect, it } from "vitest";
++import { createApiGateway } from "../api-gateway.js";
++import { CircuitBreaker, ConcurrencyLimiter } from "../service-kit.js";
++
++const cleanups: Array<() => Promise<void>> = [];
++
++afterEach(async () => {
++  for (const fn of cleanups.splice(0)) {
++    await fn();
++  }
++});
++
++describe("CircuitBreaker", () => {
++  it("trips after 3 consecutive failures, then half-opens and recovers", () => {
++    let now = 0;
++    const cb = new CircuitBreaker(3, 1000, () => now);
++    cb.recordFailure();
++    cb.recordFailure();
++    expect(cb.state).toBe("closed");
++    cb.recordSuccess(); // resets the consecutive count
++    cb.recordFailure();
++    cb.recordFailure();
++    expect(cb.tryAcquire()).toBe(true);
++    cb.recordFailure();
++    expect(cb.state).toBe("open");
++    expect(cb.tryAcquire()).toBe(false);
++
++    now = 1000;
++    expect(cb.state).toBe("half-open");
++    expect(cb.tryAcquire()).toBe(true); // single probe
++    expect(cb.tryAcquire()).toBe(false);
++    cb.recordFailure(); // failed probe re-opens
++    expect(cb.state).toBe("open");
++
++    now = 2000;
++    expect(cb.tryAcquire()).toBe(true);
++    cb.recordSuccess();
++    expect(cb.state).toBe("closed");
++    expect(cb.tryAcquire()).toBe(true);
++  });
++});
++
++describe("ConcurrencyLimiter", () => {
++  it("sheds immediately when saturated and maxQueue is 0", async () => {
++    const limiter = new ConcurrencyLimiter(1, 0);
++    const first = await limiter.acquire();
++    expect(first).not.toBeNull();
++    expect(await limiter.acquire()).toBeNull();
++    first?.();
++    const again = await limiter.acquire();
++    expect(again).not.toBeNull();
++    again?.();
++    expect(limiter.inFlight).toBe(0);
++  });
++
++  it("queues up to maxQueue waiters", async () => {
++    const limiter = new ConcurrencyLimiter(1, 1);
++    const first = await limiter.acquire();
++    const waiting = limiter.acquire();
++    expect(await limiter.acquire()).toBeNull();
++    first?.();
++    const second = await waiting;
++    expect(second).not.toBeNull();
++    second?.();
++    expect(limiter.inFlight).toBe(0);
++  });
++});
++
++async function listen(server: Server): Promise<number> {
++  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
++  cleanups.push(
++    () =>
++      new Promise<void>((resolve) => {
++        server.closeAllConnections();
++        server.close(() => resolve());
++      })
++  );
++  const addr = server.address();
++  return typeof addr === "object" && addr ? addr.port : 0;
++}
++
++describe("api-gateway upstream resilience", () => {
++  it("times out slow upstreams quickly and fails fast once the circuit is open", async () => {
++    let hits = 0;
++    const slow = createServer(() => {
++      hits += 1; // never responds
++    });
++    const slowPort = await listen(slow);
++
++    const gw = await createApiGateway({
++      port: 0,
++      userServiceUrl: `http://127.0.0.1:${slowPort}`,
++      orderServiceUrl: `http://127.0.0.1:${slowPort}`
++    }).start(0);
++    cleanups.push(gw.close);
++
++    for (let i = 0; i < 3; i += 1) {
++      const started = performance.now();
++      const res = await fetch(`http://127.0.0.1:${gw.port}/api/users`);
++      expect(res.status).toBe(504);
++      expect(performance.now() - started).toBeLessThan(1500);
++    }
++    expect(hits).toBe(3);
++
++    const started = performance.now();
++    const fast = await fetch(`http://127.0.0.1:${gw.port}/api/users`);
++    expect(fast.status).toBe(503);
++    expect(fast.headers.get("retry-after")).toBeTruthy();
++    expect(performance.now() - started).toBeLessThan(250);
++    expect(hits).toBe(3); // no request reached the upstream
++  }, 15_000);
++
++  it("keeps the circuit closed for healthy upstreams and 4xx responses", async () => {
++    const ok = createServer((req, res) => {
++      const status = req.url?.includes("missing") ? 404 : 200;
++      res.writeHead(status, { "content-type": "application/json" });
++      res.end(JSON.stringify({ status }));
++    });
++    const port = await listen(ok);
++    const gw = await createApiGateway({
++      port: 0,
++      userServiceUrl: `http://127.0.0.1:${port}`,
++      orderServiceUrl: `http://127.0.0.1:${port}`
++    }).start(0);
++    cleanups.push(gw.close);
++
++    for (let i = 0; i < 5; i += 1) {
++      const res = await fetch(`http://127.0.0.1:${gw.port}/api/users/missing`);
++      expect(res.status).toBe(404);
++    }
++    const res = await fetch(`http://127.0.0.1:${gw.port}/api/users`);
++    expect(res.status).toBe(200);
++  });
++});

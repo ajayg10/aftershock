@@ -1,0 +1,299 @@
+diff --git a/packages/demo-app/src/api-gateway.ts b/packages/demo-app/src/api-gateway.ts
+index c9d567b..5c874d0 100644
+--- a/packages/demo-app/src/api-gateway.ts
++++ b/packages/demo-app/src/api-gateway.ts
+@@ -1,7 +1,7 @@
+ import { fileURLToPath } from "node:url";
+ import { resolve } from "node:path";
+ import type { Request, Response } from "express";
+-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
++import { createServiceApp, fetchWithRetry, type RequestWithContext } from "./service-kit.js";
+ 
+ export function createApiGateway(options?: {
+   userServiceUrl?: string;
+@@ -39,10 +39,12 @@ export function createApiGateway(options?: {
+     init?: RequestInit & { timeoutMs?: number }
+   ): Promise<void> {
+     try {
+-      const upstream = await fetchWithCorrelation(targetUrl, req.correlation, {
+-        timeoutMs: 2000,
+-        ...init
+-      });
++      const upstream = await fetchWithRetry(
++        targetUrl,
++        req.correlation,
++        { timeoutMs: 2000, ...init },
++        { onRetry: (info) => req.log.warn({ targetUrl, ...info }, "Retrying upstream request") }
++      );
+       const text = await upstream.text();
+       if (upstream.status >= 500) {
+         metrics.recordDependencyError();
+@@ -102,10 +104,10 @@ export function createApiGateway(options?: {
+     const userId = encodeURIComponent(String(req.params.userId ?? ""));
+     try {
+       const [userRes, ordersRes] = await Promise.all([
+-        fetchWithCorrelation(`${userServiceUrl}/users/${userId}`, r.correlation, {
++        fetchWithRetry(`${userServiceUrl}/users/${userId}`, r.correlation, {
+           timeoutMs: 2000
+         }),
+-        fetchWithCorrelation(`${orderServiceUrl}/orders?userId=${userId}`, r.correlation, {
++        fetchWithRetry(`${orderServiceUrl}/orders?userId=${userId}`, r.correlation, {
+           timeoutMs: 2000
+         })
+       ]);
+diff --git a/packages/demo-app/src/order-service.ts b/packages/demo-app/src/order-service.ts
+index b38a9f5..99e5a19 100644
+--- a/packages/demo-app/src/order-service.ts
++++ b/packages/demo-app/src/order-service.ts
+@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
+ import { resolve } from "node:path";
+ import type { Request, Response } from "express";
+ import pg from "pg";
+-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
++import { createServiceApp, fetchWithRetry, type RequestWithContext } from "./service-kit.js";
+ 
+ const { Pool } = pg;
+ 
+@@ -117,17 +117,23 @@ export function createOrderService(options?: {
+     }
+     const totalCents = unitPrice * quantity;
+ 
+-    // Downstream call to user-service (intentionally single-attempt with tight timeout
+-    // so chaos faults reveal real resilience gaps for Incident Commander + Tirion)
++    // Downstream call to user-service: bounded retry with exponential backoff + jitter.
++    // verify-credit is a side-effect-free check, so repeating the POST is safe.
+     let creditRes: globalThis.Response;
+     try {
+-      creditRes = await fetchWithCorrelation(
++      creditRes = await fetchWithRetry(
+         `${userServiceUrl}/users/${encodeURIComponent(userId)}/verify-credit`,
+         r.correlation,
+         {
+           method: "POST",
+           body: JSON.stringify({ amountCents: totalCents }),
+           timeoutMs: 1800
++        },
++        {
++          maxAttempts: 4,
++          retryNonIdempotent: true,
++          onRetry: (info) =>
++            r.log.warn({ userId, ...info }, "Retrying user-service credit verification")
+         }
+       );
+     } catch (error) {
+diff --git a/packages/demo-app/src/service-kit.ts b/packages/demo-app/src/service-kit.ts
+index 83e4ee3..d0a22ab 100644
+--- a/packages/demo-app/src/service-kit.ts
++++ b/packages/demo-app/src/service-kit.ts
+@@ -203,3 +203,75 @@ export async function fetchWithCorrelation(
+     signal: AbortSignal.timeout(timeoutMs)
+   });
+ }
++
++export interface RetryOptions {
++  /** Total attempts including the first one. */
++  maxAttempts?: number;
++  /** Base delay for exponential backoff. */
++  baseDelayMs?: number;
++  /** Upper bound for a single backoff delay. */
++  maxDelayMs?: number;
++  /** Allow retrying non-idempotent methods (only when the caller knows the call is safe to repeat). */
++  retryNonIdempotent?: boolean;
++  /** Called before each retry. */
++  onRetry?: (info: { attempt: number; delayMs: number; reason: string }) => void;
++  /** Test seams. */
++  sleep?: (ms: number) => Promise<void>;
++  random?: () => number;
++}
++
++export const TRANSIENT_STATUS_CODES: ReadonlySet<number> = new Set([502, 503, 504]);
++const IDEMPOTENT_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
++
++/** Full-jitter exponential backoff: random(0, min(max, base * 2^(attempt-1))). */
++export function computeBackoffMs(
++  attempt: number,
++  baseDelayMs: number,
++  maxDelayMs: number,
++  random: () => number = Math.random
++): number {
++  const ceiling = Math.min(maxDelayMs, baseDelayMs * 2 ** Math.max(0, attempt - 1));
++  return Math.round(random() * ceiling);
++}
++
++/**
++ * fetchWithCorrelation with bounded retries on network errors/timeouts and
++ * transient 502/503/504 responses. The last response (or error) is surfaced
++ * unchanged once attempts are exhausted, so API contracts are preserved.
++ */
++export async function fetchWithRetry(
++  url: string,
++  ctx: CorrelationContext,
++  init: RequestInit & { timeoutMs?: number } = {},
++  retry: RetryOptions = {}
++): Promise<globalThis.Response> {
++  const {
++    maxAttempts = 3,
++    baseDelayMs = 50,
++    maxDelayMs = 400,
++    retryNonIdempotent = false,
++    onRetry,
++    sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
++    random = Math.random
++  } = retry;
++  const method = (init.method ?? "GET").toUpperCase();
++  const attempts = IDEMPOTENT_METHODS.has(method) || retryNonIdempotent ? Math.max(1, maxAttempts) : 1;
++
++  for (let attempt = 1; ; attempt += 1) {
++    let reason: string;
++    try {
++      const res = await fetchWithCorrelation(url, ctx, init);
++      if (!TRANSIENT_STATUS_CODES.has(res.status) || attempt >= attempts) {
++        return res;
++      }
++      await res.body?.cancel().catch(() => undefined);
++      reason = `status ${res.status}`;
++    } catch (error) {
++      if (attempt >= attempts) throw error;
++      reason = error instanceof Error ? error.message : String(error);
++    }
++    const delayMs = computeBackoffMs(attempt, baseDelayMs, maxDelayMs, random);
++    onRetry?.({ attempt, delayMs, reason });
++    await sleep(delayMs);
++  }
++}
+diff --git a/packages/demo-app/src/__tests__/resilience.test.ts b/packages/demo-app/src/__tests__/resilience.test.ts
+new file mode 100644
+index 0000000..402e8de
+--- /dev/null
++++ b/packages/demo-app/src/__tests__/resilience.test.ts
+@@ -0,0 +1,130 @@
++import { createServer, type Server } from "node:http";
++import { afterEach, describe, expect, it } from "vitest";
++import { createCorrelationContext } from "@aftershock/shared";
++import { computeBackoffMs, fetchWithRetry } from "../service-kit.js";
++import { createApiGateway } from "../api-gateway.js";
++
++const servers: Server[] = [];
++const cleanups: Array<() => Promise<void>> = [];
++
++afterEach(async () => {
++  for (const s of servers.splice(0)) {
++    await new Promise<void>((resolve) => s.close(() => resolve()));
++  }
++  for (const fn of cleanups.splice(0)) {
++    await fn();
++  }
++});
++
++async function startFlaky(
++  failures: number,
++  failStatus = 503
++): Promise<{ url: string; hits: () => number }> {
++  let hits = 0;
++  const server = createServer((_req, res) => {
++    hits += 1;
++    res.writeHead(hits <= failures ? failStatus : 200, { "content-type": "application/json" });
++    res.end(JSON.stringify(hits <= failures ? { error: "transient" } : { ok: true }));
++  });
++  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
++  servers.push(server);
++  const addr = server.address();
++  const port = typeof addr === "object" && addr ? addr.port : 0;
++  return { url: `http://127.0.0.1:${port}`, hits: () => hits };
++}
++
++const noSleep = { sleep: async () => undefined, random: () => 0.5 };
++
++describe("resilient service-kit fetch", () => {
++  it("computes capped, jittered exponential backoff", () => {
++    expect(computeBackoffMs(1, 50, 400, () => 1)).toBe(50);
++    expect(computeBackoffMs(2, 50, 400, () => 1)).toBe(100);
++    expect(computeBackoffMs(3, 50, 400, () => 1)).toBe(200);
++    expect(computeBackoffMs(10, 50, 400, () => 1)).toBe(400);
++    expect(computeBackoffMs(3, 50, 400, () => 0)).toBe(0);
++  });
++
++  it("recovers from transient 503/502 responses", async () => {
++    const up = await startFlaky(2, 502);
++    const delays: number[] = [];
++    const res = await fetchWithRetry(
++      `${up.url}/x`,
++      createCorrelationContext({}),
++      { timeoutMs: 500 },
++      { ...noSleep, onRetry: (i) => delays.push(i.delayMs) }
++    );
++    expect(res.status).toBe(200);
++    expect(up.hits()).toBe(3);
++    expect(delays).toEqual([25, 50]);
++  });
++
++  it("surfaces the last transient response once attempts are exhausted", async () => {
++    const up = await startFlaky(10);
++    const res = await fetchWithRetry(
++      `${up.url}/x`,
++      createCorrelationContext({}),
++      { timeoutMs: 500 },
++      { ...noSleep, maxAttempts: 3 }
++    );
++    expect(res.status).toBe(503);
++    expect(up.hits()).toBe(3);
++  });
++
++  it("does not retry non-transient statuses", async () => {
++    const up = await startFlaky(10, 404);
++    const res = await fetchWithRetry(`${up.url}/x`, createCorrelationContext({}), {}, noSleep);
++    expect(res.status).toBe(404);
++    expect(up.hits()).toBe(1);
++  });
++
++  it("does not retry non-idempotent methods unless opted in", async () => {
++    const up = await startFlaky(1);
++    const post = await fetchWithRetry(
++      `${up.url}/x`,
++      createCorrelationContext({}),
++      { method: "POST", body: "{}" },
++      noSleep
++    );
++    expect(post.status).toBe(503);
++    expect(up.hits()).toBe(1);
++
++    const optedIn = await fetchWithRetry(
++      `${up.url}/x`,
++      createCorrelationContext({}),
++      { method: "POST", body: "{}" },
++      { ...noSleep, retryNonIdempotent: true }
++    );
++    expect(optedIn.status).toBe(200);
++  });
++
++  it("retries network errors and rethrows after exhausting attempts", async () => {
++    const up = await startFlaky(0);
++    const dead = up.url;
++    await new Promise<void>((resolve) => servers.pop()?.close(() => resolve()));
++    let retries = 0;
++    await expect(
++      fetchWithRetry(
++        `${dead}/x`,
++        createCorrelationContext({}),
++        { timeoutMs: 300 },
++        { ...noSleep, onRetry: () => (retries += 1) }
++      )
++    ).rejects.toThrow();
++    expect(retries).toBe(2);
++  });
++
++  it("api-gateway masks transient upstream failures from clients", async () => {
++    const users = await startFlaky(2);
++    const gw = await createApiGateway({
++      port: 0,
++      userServiceUrl: users.url,
++      orderServiceUrl: users.url
++    }).start(0);
++    cleanups.push(gw.close);
++
++    const res = await fetch(`http://127.0.0.1:${gw.port}/api/users`);
++    expect(res.status).toBe(200);
++    expect(await res.json()).toEqual({ ok: true });
++    expect(users.hits()).toBe(3);
++  });
++});

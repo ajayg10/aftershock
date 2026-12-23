@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-8d58208b",
+    "targetService": "user-service",
+    "failureType": "resource-pressure",
+    "intensity": 0.8,
+    "durationMs": 30000,
+    "hypothesis": "The user-service will trigger GC cycles to manage the heap spike; observe if api-gateway experiences increased latency or timeouts.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Terminate bounded stress worker in user-service container"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-23T07:53:57.856Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-23T07:53:57.856Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-23T07:53:57.856Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-23T07:54:04.648Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-23T07:54:04.859Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-23T07:54:04.859Z"
+}

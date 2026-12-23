@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-c7440112",
+    "targetService": "order-service",
+    "failureType": "resource-pressure",
+    "intensity": 0.5,
+    "durationMs": 30000,
+    "hypothesis": "order-service will handle restricted memory by triggering more frequent garbage collection, potentially impacting latency but maintaining overall service availability without an OOM-induced crash-loop.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Terminate bounded stress worker in order-service container"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-23T04:26:14.464Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-23T04:26:14.464Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-23T04:26:14.464Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-23T04:26:21.208Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-23T04:26:21.406Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-23T04:26:21.406Z"
+}

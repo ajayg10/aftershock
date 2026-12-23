@@ -1,0 +1,54 @@
+{
+  "incidentId": "inc-exp-58992c70",
+  "experimentId": "exp-58992c70",
+  "severity": "low",
+  "confidence": 0.78,
+  "actionRequired": false,
+  "comparison": {
+    "experimentId": "exp-58992c70",
+    "targetService": "user-service",
+    "failureType": "resource-pressure",
+    "baselineErrorRate": 0,
+    "chaosErrorRate": 0,
+    "errorRateDelta": 0,
+    "baselineP95LatencyMs": 26.85,
+    "chaosP95LatencyMs": 27.99,
+    "p95LatencyDeltaMs": 1.14,
+    "baselineAvgLatencyMs": 14.23,
+    "chaosAvgLatencyMs": 10.13,
+    "failedRequests": 0,
+    "totalRequests": 18,
+    "statusCodes": {
+      "200": 12,
+      "201": 6
+    },
+    "answers": {
+      "whatFailed": "System absorbed resource-pressure on user-service with 0 failures.",
+      "affectedServices": [],
+      "failureDurationMs": 6430,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1187,
+      "dataIntegrityPreserved": true,
+      "supportingEvidence": [
+        "Observation packet: D:\\Projects\\aftershock-run\\runs\\observations\\exp-58992c70.json",
+        "Workload error rate: 0.00% baseline -> 0.00% chaos",
+        "Workload p95 latency: 26.85ms baseline -> 27.99ms chaos",
+        "Correlated error/warn logs captured: 0",
+        "Data integrity: users=6, orders=1261, orphaned=0"
+      ]
+    }
+  },
+  "confirmedFindings": [
+    "System absorbed resource-pressure on user-service with 0 failures.",
+    "Affected services: none",
+    "Auto-recovered: true (1187ms)"
+  ],
+  "hypotheses": [
+    "Existing timeouts and pooling absorbed the fault within acceptable error budgets."
+  ],
+  "targetFiles": [
+    "packages/demo-app/src/order-service.ts",
+    "packages/demo-app/src/api-gateway.ts",
+    "packages/demo-app/src/service-kit.ts"
+  ]
+}

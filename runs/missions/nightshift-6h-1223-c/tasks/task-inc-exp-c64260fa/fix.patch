@@ -1,0 +1,350 @@
+diff --git a/packages/demo-app/src/api-gateway.ts b/packages/demo-app/src/api-gateway.ts
+index c9d567b..018efe1 100644
+--- a/packages/demo-app/src/api-gateway.ts
++++ b/packages/demo-app/src/api-gateway.ts
+@@ -1,7 +1,19 @@
+ import { fileURLToPath } from "node:url";
+ import { resolve } from "node:path";
+ import type { Request, Response } from "express";
+-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
++import {
++  createServiceApp,
++  fetchWithRetry,
++  type RequestWithContext,
++  type RetryOptions
++} from "./service-kit.js";
++
++const GATEWAY_RETRY: RetryOptions = {
++  maxRetries: 3,
++  baseDelayMs: 100,
++  maxDelayMs: 1000,
++  maxElapsedMs: 6000
++};
+ 
+ export function createApiGateway(options?: {
+   userServiceUrl?: string;
+@@ -39,10 +51,15 @@ export function createApiGateway(options?: {
+     init?: RequestInit & { timeoutMs?: number }
+   ): Promise<void> {
+     try {
+-      const upstream = await fetchWithCorrelation(targetUrl, req.correlation, {
+-        timeoutMs: 2000,
+-        ...init
+-      });
++      const upstream = await fetchWithRetry(
++        targetUrl,
++        req.correlation,
++        { timeoutMs: 2000, ...init },
++        {
++          ...GATEWAY_RETRY,
++          onRetry: (info) => req.log.warn({ ...info, targetUrl }, "retrying upstream request")
++        }
++      );
+       const text = await upstream.text();
+       if (upstream.status >= 500) {
+         metrics.recordDependencyError();
+@@ -102,12 +119,18 @@ export function createApiGateway(options?: {
+     const userId = encodeURIComponent(String(req.params.userId ?? ""));
+     try {
+       const [userRes, ordersRes] = await Promise.all([
+-        fetchWithCorrelation(`${userServiceUrl}/users/${userId}`, r.correlation, {
+-          timeoutMs: 2000
+-        }),
+-        fetchWithCorrelation(`${orderServiceUrl}/orders?userId=${userId}`, r.correlation, {
+-          timeoutMs: 2000
+-        })
++        fetchWithRetry(
++          `${userServiceUrl}/users/${userId}`,
++          r.correlation,
++          { timeoutMs: 2000 },
++          GATEWAY_RETRY
++        ),
++        fetchWithRetry(
++          `${orderServiceUrl}/orders?userId=${userId}`,
++          r.correlation,
++          { timeoutMs: 2000 },
++          GATEWAY_RETRY
++        )
+       ]);
+       if (!userRes.ok || !ordersRes.ok) {
+         metrics.recordDependencyError();
+diff --git a/packages/demo-app/src/order-service.ts b/packages/demo-app/src/order-service.ts
+index b38a9f5..2874892 100644
+--- a/packages/demo-app/src/order-service.ts
++++ b/packages/demo-app/src/order-service.ts
+@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
+ import { resolve } from "node:path";
+ import type { Request, Response } from "express";
+ import pg from "pg";
+-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
++import { createServiceApp, fetchWithRetry, type RequestWithContext } from "./service-kit.js";
+ 
+ const { Pool } = pg;
+ 
+@@ -117,17 +117,27 @@ export function createOrderService(options?: {
+     }
+     const totalCents = unitPrice * quantity;
+ 
+-    // Downstream call to user-service (intentionally single-attempt with tight timeout
+-    // so chaos faults reveal real resilience gaps for Incident Commander + Tirion)
++    // Downstream call to user-service: bounded retry (exponential backoff + jitter) on
++    // transient 502/503/network errors. verify-credit is a read-only check, so it is
++    // safe to repeat. Total budget stays within the gateway's 2s upstream timeout.
+     let creditRes: globalThis.Response;
+     try {
+-      creditRes = await fetchWithCorrelation(
++      creditRes = await fetchWithRetry(
+         `${userServiceUrl}/users/${encodeURIComponent(userId)}/verify-credit`,
+         r.correlation,
+         {
+           method: "POST",
+           body: JSON.stringify({ amountCents: totalCents }),
+           timeoutMs: 1800
++        },
++        {
++          maxRetries: 3,
++          baseDelayMs: 50,
++          maxDelayMs: 400,
++          maxElapsedMs: 1800,
++          idempotent: true,
++          onRetry: (info) =>
++            r.log.warn({ ...info, userId }, "retrying user-service credit verification")
+         }
+       );
+     } catch (error) {
+diff --git a/packages/demo-app/src/service-kit.ts b/packages/demo-app/src/service-kit.ts
+index 83e4ee3..97215a9 100644
+--- a/packages/demo-app/src/service-kit.ts
++++ b/packages/demo-app/src/service-kit.ts
+@@ -187,6 +187,94 @@ export function createServiceApp(
+   return { app, logger, metrics };
+ }
+ 
++export interface RetryOptions {
++  /** Number of retries after the first attempt (default 3). */
++  maxRetries?: number;
++  /** Base backoff delay in ms (default 100). Doubles per retry. */
++  baseDelayMs?: number;
++  /** Upper bound for a single backoff delay in ms (default 1000). */
++  maxDelayMs?: number;
++  /** Overall time budget across attempts and delays in ms. No retry starts past it. */
++  maxElapsedMs?: number;
++  /** HTTP statuses considered transient (default 502, 503). */
++  retryStatuses?: readonly number[];
++  /**
++   * Whether the request is safe to repeat. Defaults to true for GET/HEAD/PUT/DELETE/OPTIONS.
++   * Non-idempotent requests are retried only on explicit 502/503 responses, never on
++   * timeouts or connection errors where the server may have processed the request.
++   */
++  idempotent?: boolean;
++  /** Injectable for tests. */
++  sleep?: (ms: number) => Promise<void>;
++  /** Injectable for tests; returns a value in [0, 1). */
++  random?: () => number;
++  onRetry?: (info: { attempt: number; delayMs: number; reason: string }) => void;
++}
++
++const DEFAULT_RETRY_STATUSES: readonly number[] = [502, 503];
++
++export function computeBackoffDelay(
++  retryIndex: number,
++  baseDelayMs: number,
++  maxDelayMs: number,
++  random: () => number = Math.random
++): number {
++  const exp = Math.min(maxDelayMs, baseDelayMs * 2 ** retryIndex);
++  // Equal jitter: half deterministic, half random.
++  return Math.round(exp / 2 + random() * (exp / 2));
++}
++
++/**
++ * fetchWithCorrelation with bounded retries (exponential backoff + jitter) on
++ * transient 502/503 responses and network/timeout errors.
++ */
++export async function fetchWithRetry(
++  url: string,
++  ctx: CorrelationContext,
++  init: RequestInit & { timeoutMs?: number } = {},
++  retry: RetryOptions = {}
++): Promise<globalThis.Response> {
++  const {
++    maxRetries = 3,
++    baseDelayMs = 100,
++    maxDelayMs = 1000,
++    maxElapsedMs,
++    retryStatuses = DEFAULT_RETRY_STATUSES,
++    sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
++    random = Math.random,
++    onRetry
++  } = retry;
++  const method = (init.method ?? "GET").toUpperCase();
++  const idempotent =
++    retry.idempotent ?? ["GET", "HEAD", "PUT", "DELETE", "OPTIONS"].includes(method);
++  const started = Date.now();
++  const baseTimeout = init.timeoutMs ?? 5000;
++
++  for (let attempt = 0; ; attempt += 1) {
++    const remaining = maxElapsedMs === undefined ? Infinity : maxElapsedMs - (Date.now() - started);
++    const timeoutMs = Math.max(1, Math.min(baseTimeout, remaining));
++    const delayMs = computeBackoffDelay(attempt, baseDelayMs, maxDelayMs, random);
++    const canRetry = (): boolean =>
++      attempt < maxRetries &&
++      (maxElapsedMs === undefined || Date.now() - started + delayMs < maxElapsedMs);
++    let reason: string;
++    try {
++      const res = await fetchWithCorrelation(url, ctx, { ...init, timeoutMs });
++      if (!retryStatuses.includes(res.status) || !canRetry()) {
++        return res;
++      }
++      reason = `status ${res.status}`;
++      // Drain the body so the connection can be reused.
++      await res.arrayBuffer().catch(() => undefined);
++    } catch (error) {
++      if (!idempotent || !canRetry()) throw error;
++      reason = error instanceof Error ? error.message : String(error);
++    }
++    onRetry?.({ attempt: attempt + 1, delayMs, reason });
++    await sleep(delayMs);
++  }
++}
++
+ export async function fetchWithCorrelation(
+   url: string,
+   ctx: CorrelationContext,
+diff --git a/packages/demo-app/src/__tests__/retry.test.ts b/packages/demo-app/src/__tests__/retry.test.ts
+new file mode 100644
+index 0000000..c937fa3
+--- /dev/null
++++ b/packages/demo-app/src/__tests__/retry.test.ts
+@@ -0,0 +1,131 @@
++import { createServer, type Server } from "node:http";
++import { afterEach, describe, expect, it } from "vitest";
++import { createCorrelationContext } from "@aftershock/shared";
++import { computeBackoffDelay, fetchWithRetry } from "../service-kit.js";
++import { createApiGateway } from "../api-gateway.js";
++
++const cleanups: Array<() => Promise<void>> = [];
++
++afterEach(async () => {
++  for (const fn of cleanups.splice(0)) {
++    await fn();
++  }
++});
++
++async function startUpstream(
++  statuses: Array<number | "reset">
++): Promise<{ url: string; hits: () => number }> {
++  let hits = 0;
++  const server: Server = createServer((req, res) => {
++    const next = statuses[Math.min(hits, statuses.length - 1)];
++    hits += 1;
++    if (next === "reset") {
++      req.socket.destroy();
++      return;
++    }
++    res.writeHead(next, { "content-type": "application/json" });
++    res.end(JSON.stringify({ status: next, hit: hits }));
++  });
++  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
++  server.keepAliveTimeout = 1;
++  cleanups.push(
++    () =>
++      new Promise<void>((resolve) => {
++        server.closeAllConnections();
++        server.close(() => resolve());
++      })
++  );
++  const addr = server.address();
++  const port = typeof addr === "object" && addr ? addr.port : 0;
++  return { url: `http://127.0.0.1:${port}`, hits: () => hits };
++}
++
++const noSleep = { sleep: async () => undefined, random: () => 0.5 };
++const ctx = createCorrelationContext({});
++
++describe("computeBackoffDelay", () => {
++  it("grows exponentially, is capped, and applies jitter", () => {
++    expect(computeBackoffDelay(0, 100, 1000, () => 0)).toBe(50);
++    expect(computeBackoffDelay(0, 100, 1000, () => 1)).toBe(100);
++    expect(computeBackoffDelay(1, 100, 1000, () => 1)).toBe(200);
++    expect(computeBackoffDelay(2, 100, 1000, () => 1)).toBe(400);
++    expect(computeBackoffDelay(10, 100, 1000, () => 1)).toBe(1000);
++  });
++});
++
++describe("fetchWithRetry", () => {
++  it("recovers after transient 502/503 responses", async () => {
++    const up = await startUpstream([502, 503, 200]);
++    const delays: number[] = [];
++    const res = await fetchWithRetry(up.url, ctx, {}, {
++      ...noSleep,
++      onRetry: (i) => delays.push(i.delayMs)
++    });
++    expect(res.status).toBe(200);
++    expect(up.hits()).toBe(3);
++    expect(delays).toHaveLength(2);
++    expect(delays[1]).toBeGreaterThan(delays[0] as number);
++  });
++
++  it("gives up after maxRetries and returns the last transient response", async () => {
++    const up = await startUpstream([503]);
++    const res = await fetchWithRetry(up.url, ctx, {}, { ...noSleep, maxRetries: 3 });
++    expect(res.status).toBe(503);
++    expect(up.hits()).toBe(4);
++  });
++
++  it("does not retry non-transient statuses", async () => {
++    const up = await startUpstream([404]);
++    const res = await fetchWithRetry(up.url, ctx, {}, noSleep);
++    expect(res.status).toBe(404);
++    expect(up.hits()).toBe(1);
++  });
++
++  it("retries network errors for idempotent requests", async () => {
++    const up = await startUpstream(["reset", "reset", 200]);
++    const res = await fetchWithRetry(up.url, ctx, {}, noSleep);
++    expect(res.status).toBe(200);
++    expect(up.hits()).toBe(3);
++  });
++
++  it("does not retry network errors for non-idempotent requests but retries 503", async () => {
++    const reset = await startUpstream(["reset", 200]);
++    await expect(
++      fetchWithRetry(reset.url, ctx, { method: "POST", body: "{}" }, noSleep)
++    ).rejects.toBeDefined();
++    expect(reset.hits()).toBe(1);
++
++    const flaky = await startUpstream([503, 201]);
++    const res = await fetchWithRetry(flaky.url, ctx, { method: "POST", body: "{}" }, noSleep);
++    expect(res.status).toBe(201);
++    expect(flaky.hits()).toBe(2);
++  });
++
++  it("respects the overall time budget", async () => {
++    const up = await startUpstream([503]);
++    const res = await fetchWithRetry(up.url, ctx, {}, {
++      ...noSleep,
++      baseDelayMs: 1000,
++      maxDelayMs: 1000,
++      maxElapsedMs: 100
++    });
++    expect(res.status).toBe(503);
++    expect(up.hits()).toBe(1);
++  });
++});
++
++describe("api-gateway retry integration", () => {
++  it("masks transient upstream 503s from clients", async () => {
++    const up = await startUpstream([503, 502, 200]);
++    const gw = await createApiGateway({
++      port: 0,
++      userServiceUrl: up.url,
++      orderServiceUrl: up.url
++    }).start(0);
++    cleanups.push(gw.close);
++
++    const res = await fetch(`http://127.0.0.1:${gw.port}/api/users`);
++    expect(res.status).toBe(200);
++    expect(up.hits()).toBe(3);
++  });
++});

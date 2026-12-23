@@ -1,0 +1,23 @@
+{
+  "taskId": "recovery-task-c64260fa",
+  "testsPassed": true,
+  "testsSummary": "[4mrouter\u001b[24m\\index.js:619:12\u001b[90m)\u001b[39m\n    at next \u001b[90m(D:\\Projects\\aftershock-run\\\u001b[39mnode_modules\\\u001b[4mrouter\u001b[24m\\index.js:305:5\u001b[90m)\u001b[39m\n    at router.handle \u001b[90m(D:\\Projects\\aftershock-run\\\u001b[39mnode_modules\\\u001b[4mrouter\u001b[24m\\index.js:187:3\u001b[90m)\u001b[39m\n\n(node:26596) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:33512) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+  "sonarStatus": "OK",
+  "sonarNewBugs": 0,
+  "sonarNewVulnerabilities": 0,
+  "beforeErrorRate": 1,
+  "afterErrorRate": 1,
+  "beforeP95LatencyMs": 83.02,
+  "afterP95LatencyMs": 25.03,
+  "beforeFailedRequests": 18,
+  "afterFailedRequests": 18,
+  "recoveryTimeMs": 2175,
+  "verified": false,
+  "rejectionReasons": [
+    "No patch applied: no changes or new files under packages/demo-app",
+    "Replay error rate did not improve (1 -> 1)"
+  ],
+  "experimentId": "exp-c64260fa",
+  "fixApplied": false,
+  "restoreOutcome": "not_needed"
+}

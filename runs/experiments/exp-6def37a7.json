@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-6def37a7",
+    "targetService": "api-gateway",
+    "failureType": "resource-pressure",
+    "intensity": 0.5,
+    "durationMs": 20000,
+    "hypothesis": "Inducing moderate resource pressure on the `api-gateway` will reveal its ability to prioritize critical requests via load shedding or graceful degradation, rather than cascading failure.",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Terminate bounded stress worker in api-gateway container"
+  },
+  "state": "COMPLETED",
+  "dryRun": false,
+  "startedAt": "2026-12-23T06:14:58.207Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-23T06:14:58.207Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-23T06:14:58.207Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-23T06:15:05.053Z",
+      "event": "rolling_back",
+      "detail": "orchestrator_window_complete"
+    },
+    {
+      "timestamp": "2026-12-23T06:15:05.258Z",
+      "event": "rollback_finished",
+      "detail": "state=COMPLETED, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-23T06:15:05.258Z"
+}
