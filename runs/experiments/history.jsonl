@@ -234,3 +234,5 @@
 {"timestamp":"2026-12-23T09:39:30.639Z","experimentId":"exp-847e14f8-verify","state":"COMPLETED","detail":"verification_replay_complete"}
 {"timestamp":"2026-12-23T09:47:12.083Z","experimentId":"exp-96faae8f-verify","state":"INJECTING","detail":"network-jitter on order-service"}
 {"timestamp":"2026-12-23T09:47:18.054Z","experimentId":"exp-96faae8f-verify","state":"COMPLETED","detail":"verification_replay_complete"}
+{"timestamp":"2026-12-23T10:05:08.968Z","experimentId":"exp-eebf33f3","state":"INJECTING","detail":"network-jitter on user-service"}
+{"timestamp":"2026-12-23T10:05:14.984Z","experimentId":"exp-eebf33f3","state":"TIMED_OUT_ROLLBACK","detail":"timeout_watchdog"}

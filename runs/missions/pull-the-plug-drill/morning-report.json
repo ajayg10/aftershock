@@ -1,12 +1,700 @@
 {
   "missionId": "pull-the-plug-drill",
-  "generatedAt": "2026-12-22T07:17:43.153Z",
+  "generatedAt": "2026-12-23T10:05:18.360Z",
   "executiveSummary": "Pull-the-plug drill executed real network-jitter chaos against isolated Docker Compose, survived SIGKILL mid-workflow, reconciled environment on reboot, resumed from superstep checkpoint without repeating prior experiments, and compiled verified telemetry.",
-  "experimentsExecuted": 9,
+  "experimentsExecuted": 100,
   "experiments": [
     {
-      "id": "exp-73494e1f",
+      "id": "exp-eebf33f3",
       "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "TIMED_OUT_ROLLBACK",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-96faae8f-verify",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-847e14f8-verify",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-96faae8f",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-1adbe061-verify",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-1adbe061",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-4ee63908",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-c64260fa-verify",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-c64260fa",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-8d58208b",
+      "targetService": "user-service",
+      "failureType": "resource-pressure",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-9f3d722f",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-6def37a7",
+      "targetService": "api-gateway",
+      "failureType": "resource-pressure",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-847e14f8",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-c7440112",
+      "targetService": "order-service",
+      "failureType": "resource-pressure",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-0a5b8601",
+      "targetService": "api-gateway",
+      "failureType": "service-restart",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-dc1101e9",
+      "targetService": "api-gateway",
+      "failureType": "service-restart",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-fe47b884",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-7aa0d5f8-verify",
+      "targetService": "order-service",
+      "failureType": "db-unavailable",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-7aa0d5f8",
+      "targetService": "order-service",
+      "failureType": "db-unavailable",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-8ba60e58",
+      "targetService": "order-service",
+      "failureType": "resource-pressure",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-8e622c1a",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-b86477ab",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-15851397-verify",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-15851397",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-58992c70-verify",
+      "targetService": "user-service",
+      "failureType": "resource-pressure",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-58992c70",
+      "targetService": "user-service",
+      "failureType": "resource-pressure",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-6582e1d8",
+      "targetService": "user-service",
+      "failureType": "resource-pressure",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-e7b498f8",
+      "targetService": "order-service",
+      "failureType": "service-restart",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-51259739-verify",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-51259739",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-6422ef62",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-d757e053",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-4ee31e52",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-c91f0f58",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a6f78efb",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-7b4789cf",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a681fabb-verify",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-9d58155c-verify",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-9d58155c",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-ec607acf",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a681fabb",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-62363b96",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-5094230f-verify",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-5094230f",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-2252b59d",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-6b1799d7-verify",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-670c730e",
+      "targetService": "api-gateway",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-8416d5db",
+      "targetService": "api-gateway",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-5e880406",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-893970d6",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-e878c495",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a2e2775c-verify",
+      "targetService": "user-service",
+      "failureType": "service-restart",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-9448201d",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-31d6b5c4",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a2e2775c",
+      "targetService": "user-service",
+      "failureType": "service-restart",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-6e6b4696",
+      "targetService": "user-service",
+      "failureType": "service-restart",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-4b5b9164",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-306344bc",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-148dec9d-verify",
+      "targetService": "postgres",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-148dec9d",
+      "targetService": "postgres",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-ee95740c-verify",
+      "targetService": "api-gateway",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-b0937d12",
+      "targetService": "postgres",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-2051db2a",
+      "targetService": "postgres",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-ee95740c",
+      "targetService": "api-gateway",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-3385dccd",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-7298969a",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-42808577",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-be4abd0f",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-0660e2da-verify",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-6b1799d7",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-07ce11b8",
+      "targetService": "postgres",
+      "failureType": "db-unavailable",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-16333cef",
+      "targetService": "postgres",
+      "failureType": "db-unavailable",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-0660e2da",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-0611523d",
+      "targetService": "postgres",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-1541ca01",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-8c937e1c",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-c732f19c-verify",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-c732f19c",
+      "targetService": "api-gateway",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a451c0c9-verify",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a451c0c9",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-535f360f",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-69528827-verify",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-b741298a-verify",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-69528827",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-b741298a",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-36131ac3",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-49c04bf0",
+      "targetService": "order-service",
       "failureType": "network-jitter",
       "state": "COMPLETED",
       "dryRun": false,
@@ -32,7 +720,7 @@
       "id": "verify-service-restart",
       "targetService": "user-service",
       "failureType": "service-restart",
-      "state": "TIMED_OUT_ROLLBACK",
+      "state": "COMPLETED",
       "dryRun": false,
       "rollbackVerified": true
     },
@@ -61,6 +749,46 @@
       "rollbackVerified": true
     },
     {
+      "id": "exp-43a98ea8-verify",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-43a98ea8",
+      "targetService": "user-service",
+      "failureType": "api-latency",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-a4042f7a",
+      "targetService": "order-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-334f8c73",
+      "targetService": "order-service",
+      "failureType": "api-latency",
+      "state": "FAILED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
+      "id": "exp-73494e1f",
+      "targetService": "user-service",
+      "failureType": "network-jitter",
+      "state": "COMPLETED",
+      "dryRun": false,
+      "rollbackVerified": true
+    },
+    {
       "id": "exp-03885789",
       "targetService": "user-service",
       "failureType": "network-jitter",
@@ -81,5 +809,5 @@
     "order-service lacks retry/backoff on transient user-service 503 responses",
     "Configure Tirion provider auth & SONAR_TOKEN in .env to enable automated patch & Quality Gate verification"
   ],
-  "artifactsDir": "D:\\Projects\\aftershock\\runs\\missions\\pull-the-plug-drill"
+  "artifactsDir": "D:\\Projects\\aftershock-submit\\runs\\missions\\pull-the-plug-drill"
 }

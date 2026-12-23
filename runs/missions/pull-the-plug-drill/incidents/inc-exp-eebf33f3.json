@@ -1,0 +1,58 @@
+{
+  "incidentId": "inc-exp-eebf33f3",
+  "experimentId": "exp-eebf33f3",
+  "severity": "low",
+  "confidence": 0.78,
+  "actionRequired": false,
+  "comparison": {
+    "experimentId": "exp-eebf33f3",
+    "targetService": "user-service",
+    "failureType": "network-jitter",
+    "baselineErrorRate": 0,
+    "chaosErrorRate": 0,
+    "errorRateDelta": 0,
+    "baselineP95LatencyMs": 64.33,
+    "chaosP95LatencyMs": 416.38,
+    "p95LatencyDeltaMs": 352.05,
+    "baselineAvgLatencyMs": 25.52,
+    "chaosAvgLatencyMs": 95.66,
+    "failedRequests": 0,
+    "totalRequests": 18,
+    "statusCodes": {
+      "200": 12,
+      "201": 6
+    },
+    "answers": {
+      "whatFailed": "No HTTP 5xx failures, but p95 latency degraded from 64.33ms to 416.38ms during network-jitter on user-service.",
+      "affectedServices": [
+        "api-gateway",
+        "user-service",
+        "order-service"
+      ],
+      "failureDurationMs": 6017,
+      "autoRecovered": true,
+      "recoveryTimeMs": 1154,
+      "dataIntegrityPreserved": true,
+      "supportingEvidence": [
+        "Observation packet: D:\\Projects\\aftershock-submit\\runs\\observations\\exp-eebf33f3.json",
+        "Workload error rate: 0.00% baseline -> 0.00% chaos",
+        "Workload p95 latency: 64.33ms baseline -> 416.38ms chaos",
+        "Correlated error/warn logs captured: 0",
+        "Data integrity: users=6, orders=1639, orphaned=0"
+      ]
+    }
+  },
+  "confirmedFindings": [
+    "No HTTP 5xx failures, but p95 latency degraded from 64.33ms to 416.38ms during network-jitter on user-service.",
+    "Affected services: api-gateway, user-service, order-service",
+    "Auto-recovered: true (1154ms)"
+  ],
+  "hypotheses": [
+    "Existing timeouts and pooling absorbed the fault within acceptable error budgets."
+  ],
+  "targetFiles": [
+    "packages/demo-app/src/order-service.ts",
+    "packages/demo-app/src/api-gateway.ts",
+    "packages/demo-app/src/service-kit.ts"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "plan": {
+    "experimentId": "exp-eebf33f3",
+    "targetService": "user-service",
+    "failureType": "network-jitter",
+    "intensity": 0.5,
+    "durationMs": 6000,
+    "hypothesis": "50% 503 network jitter on user-service causes cascading 502s in order-service",
+    "safetyLimits": {
+      "maxDurationMs": 120000,
+      "maxLatencyMs": 10000,
+      "maxErrorRate": 1,
+      "maxCpuPercent": 80,
+      "maxMemoryMb": 128,
+      "cooldownMs": 15000
+    },
+    "rollbackAction": "Remove user-service fault rule via chaos-proxy and restore baseline routing"
+  },
+  "state": "TIMED_OUT_ROLLBACK",
+  "dryRun": false,
+  "startedAt": "2026-12-23T10:05:08.967Z",
+  "rollbackVerified": true,
+  "events": [
+    {
+      "timestamp": "2026-12-23T10:05:08.967Z",
+      "event": "planned",
+      "detail": "dryRun=false"
+    },
+    {
+      "timestamp": "2026-12-23T10:05:08.967Z",
+      "event": "injecting_fault"
+    },
+    {
+      "timestamp": "2026-12-23T10:05:14.975Z",
+      "event": "rolling_back",
+      "detail": "timeout_watchdog"
+    },
+    {
+      "timestamp": "2026-12-23T10:05:14.984Z",
+      "event": "rollback_finished",
+      "detail": "state=TIMED_OUT_ROLLBACK, rollbackVerified=true"
+    }
+  ],
+  "endedAt": "2026-12-23T10:05:14.984Z"
+}
