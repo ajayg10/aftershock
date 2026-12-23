@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import type { Request, Response } from "express";
 import pg from "pg";
-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
+import { createServiceApp, fetchWithResilience, type RequestWithContext } from "./service-kit.js";
 
 const { Pool } = pg;
 
@@ -117,17 +117,18 @@ export function createOrderService(options?: {
     }
     const totalCents = unitPrice * quantity;
 
-    // Downstream call to user-service (intentionally single-attempt with tight timeout
-    // so chaos faults reveal real resilience gaps for Incident Commander + Tirion)
+    // Downstream call to user-service. verify-credit is read-only, so it is safe to retry
+    // transient 502/503/504 and network errors with bounded exponential backoff + jitter.
     let creditRes: globalThis.Response;
     try {
-      creditRes = await fetchWithCorrelation(
+      creditRes = await fetchWithResilience(
         `${userServiceUrl}/users/${encodeURIComponent(userId)}/verify-credit`,
         r.correlation,
         {
           method: "POST",
           body: JSON.stringify({ amountCents: totalCents }),
-          timeoutMs: 1800
+          timeoutMs: 1800,
+          retry: { retries: 3, baseDelayMs: 50, maxDelayMs: 400 }
         }
       );
     } catch (error) {

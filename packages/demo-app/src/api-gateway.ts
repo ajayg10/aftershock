@@ -1,7 +1,13 @@
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import type { Request, Response } from "express";
-import { createServiceApp, fetchWithCorrelation, type RequestWithContext } from "./service-kit.js";
+import {
+  CircuitBreaker,
+  CircuitOpenError,
+  createServiceApp,
+  fetchWithResilience,
+  type RequestWithContext
+} from "./service-kit.js";
 
 export function createApiGateway(options?: {
   userServiceUrl?: string;
@@ -32,6 +38,34 @@ export function createApiGateway(options?: {
     };
   });
 
+  const userBreaker = new CircuitBreaker({ name: "user-service", failureThreshold: 5, resetTimeoutMs: 3000 });
+  const orderBreaker = new CircuitBreaker({
+    name: "order-service",
+    failureThreshold: 5,
+    resetTimeoutMs: 3000
+  });
+  const breakerFor = (url: string) => (url.startsWith(orderServiceUrl) ? orderBreaker : userBreaker);
+
+  // Idempotent reads retry transient 502/503/504 and network errors. Writes are only retried
+  // on 502/503 (request rejected before processing), never on timeouts, to avoid duplicates.
+  const READ_RETRY = { retries: 3, baseDelayMs: 50, maxDelayMs: 400 };
+  const WRITE_RETRY = {
+    retries: 2,
+    baseDelayMs: 50,
+    maxDelayMs: 400,
+    retryStatuses: [502, 503],
+    retryOnNetworkError: false
+  };
+
+  function circuitOpenResponse(res: Response, err: CircuitOpenError, correlationId: string): void {
+    const breaker = err.circuit === "order-service" ? orderBreaker : userBreaker;
+    res.setHeader("retry-after", String(breaker.retryAfterSeconds()));
+    res.status(503).json({
+      error: `Circuit open for ${err.circuit}; failing fast`,
+      correlationId
+    });
+  }
+
   async function forwardJson(
     req: RequestWithContext,
     res: Response,
@@ -39,8 +73,10 @@ export function createApiGateway(options?: {
     init?: RequestInit & { timeoutMs?: number }
   ): Promise<void> {
     try {
-      const upstream = await fetchWithCorrelation(targetUrl, req.correlation, {
+      const upstream = await fetchWithResilience(targetUrl, req.correlation, {
         timeoutMs: 2000,
+        retry: init?.method && init.method !== "GET" ? WRITE_RETRY : READ_RETRY,
+        breaker: breakerFor(targetUrl),
         ...init
       });
       const text = await upstream.text();
@@ -55,6 +91,10 @@ export function createApiGateway(options?: {
       }
     } catch (error) {
       metrics.recordDependencyError();
+      if (error instanceof CircuitOpenError) {
+        circuitOpenResponse(res, error, req.correlation.correlationId);
+        return;
+      }
       req.log.error({ err: error, targetUrl }, "Gateway upstream request failed");
       res.status(504).json({
         error: "Gateway upstream timeout or connection error",
@@ -102,11 +142,15 @@ export function createApiGateway(options?: {
     const userId = encodeURIComponent(String(req.params.userId ?? ""));
     try {
       const [userRes, ordersRes] = await Promise.all([
-        fetchWithCorrelation(`${userServiceUrl}/users/${userId}`, r.correlation, {
-          timeoutMs: 2000
+        fetchWithResilience(`${userServiceUrl}/users/${userId}`, r.correlation, {
+          timeoutMs: 2000,
+          retry: READ_RETRY,
+          breaker: userBreaker
         }),
-        fetchWithCorrelation(`${orderServiceUrl}/orders?userId=${userId}`, r.correlation, {
-          timeoutMs: 2000
+        fetchWithResilience(`${orderServiceUrl}/orders?userId=${userId}`, r.correlation, {
+          timeoutMs: 2000,
+          retry: READ_RETRY,
+          breaker: orderBreaker
         })
       ]);
       if (!userRes.ok || !ordersRes.ok) {
@@ -126,6 +170,10 @@ export function createApiGateway(options?: {
       });
     } catch (error) {
       metrics.recordDependencyError();
+      if (error instanceof CircuitOpenError) {
+        circuitOpenResponse(res, error, r.correlation.correlationId);
+        return;
+      }
       r.log.error({ err: error, userId }, "Summary aggregation failed");
       res.status(504).json({ error: "Summary aggregation timed out" });
     }
